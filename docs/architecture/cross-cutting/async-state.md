@@ -241,7 +241,7 @@ earlier task-by-task history lives in the work-unit commits, not here:
   `docs/architecture/contexts/desktop/overview.md` says where each binding is bound.
   `tools/checkarchitecture/baseline.yaml` is `violations: []`: `go run ./tools/checkarchitecture`
   prints `binding baseline: 0 entries`.
-- `internal/desktop/app_readiness_startup_test.go` runs the production options and `OnStartup` against
+- `internal/desktop/app_readiness_startup_test.go` runs the production options and the `ServiceStartup` lifecycle against
   a temporary data directory and pins the rejection the frontend receives while episodes is starting:
   `{"code":"unavailable","message":"episodes is starting"}`.
 - The frontend runtime under `frontend/src/shared/query/`:

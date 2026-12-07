@@ -4,7 +4,7 @@ description: "Trigger: release, version bump, semver, build the installer, regen
 license: Apache-2.0
 metadata:
   author: autoreas-bridge
-  version: "3.0.0"
+  version: "3.0.1"
   scope: project
   updates: living
 ---
@@ -194,8 +194,8 @@ publishing one.
    flags include `-w -s`. See ADR-018.
 8. Verify the regenerated define matches:
    `rg 'INFO_PRODUCTVERSION "' build/windows/nsis/wails_tools.nsh`.
-9. Confirm the artifacts exist in `build/bin/`. A `wails3 dev` run rebuilds
-   `build/bin/autoreas-bridge.exe` as a dev build, so build again afterwards.
+9. Confirm the artifacts exist in `build/bin/`. A `wails3 dev` run writes
+   `build/bin/autoreas-bridge-dev.exe` and leaves the production exe alone.
 10. Verify the UI actually paints: `bun --cwd="frontend" run render:smoke`.
     **Launching the binary and seeing the process stay alive is NOT a smoke
     test** — 1.2.0 shipped a blank window behind a completely healthy Go startup

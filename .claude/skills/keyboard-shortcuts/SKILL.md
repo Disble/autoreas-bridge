@@ -3,7 +3,7 @@ name: keyboard-shortcuts
 description: "Keyboard shortcuts run through one command registry and one global dispatcher, never per-component key handlers. Use when adding or changing a shortcut, scoping a shortcut to a screen, debugging why a chord does nothing (or fires twice), or touching the shortcuts help dialog. Keywords: keyboard, shortcut, chord, hotkey, Alt+1, dispatcher, command registry, KEYBOARD_COMMANDS, useKeyboardScope, scope stack, defaultPrevented, ShortcutsHelpDialog."
 metadata:
   author: autoreas-bridge
-  version: "2.0.0"
+  version: "2.0.1"
   scope: project
   updates: living
 ---
@@ -119,8 +119,8 @@ Full decision record, including the six rejected-alternatives tables: `docs/adr/
 ## When NOT to use this
 
 - **Key handling inside one widget.** HeroUI is React Aria: a table's arrow keys, a dropdown's Escape, a dialog's focus trap are already handled. Do not re-implement them, and do not add a shortcut that fights them — a focused widget always wins (see D5 below).
-- **OS-global hotkeys** (app unfocused). Wails v2.15 has no `KeyBindings` and no global hotkey API; that would need a third-party Go library or a raw win32 call, entirely outside Wails.
-- **Wails menu accelerators.** Deliberately rejected: this is a tray app (`StartHidden`, `HideWindowOnClose`) and a visible menu bar is a real regression. If ever wanted, the menu callback goes through `runtime.EventsEmit` into the *same* registry — another door, not another gate.
+- **OS-global hotkeys** (app unfocused). Wails v3 offers window `KeyBindings` and an `app.GlobalShortcut` manager, but none is used: a shortcut belongs in this registry, and an OS-global hotkey is a product decision nobody has taken.
+- **Wails menu accelerators.** Deliberately rejected: this is a tray app (hidden main window, closing it hides it) and a visible menu bar is a real regression. If ever wanted, the menu callback goes through a Wails event (`Event.Emit`) into the *same* registry — another door, not another gate.
 
 ## Gotchas that have already cost time
 

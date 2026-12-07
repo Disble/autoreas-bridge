@@ -329,8 +329,8 @@ wails3 package        # build + NSIS: build/bin/autoreas-bridge-amd64-installer.
 wails3 build          # only build/bin/autoreas-bridge.exe
 ```
 
-`wails3 dev` rebuilds `build/bin/autoreas-bridge.exe` as a **dev** build, so run
-`wails3 build` again before reading flags back from that file.
+`wails3 dev` writes its dev build to `build/bin/autoreas-bridge-dev.exe`, so it never replaces the
+production `build/bin/autoreas-bridge.exe` or reaches the auto-start Run value.
 
 Then verify, in this order:
 

@@ -106,15 +106,20 @@ func saveBundleDialog(_ context.Context, title, defaultFilename string) (string,
 	if wailsApp == nil {
 		return "", nil
 	}
-	return dialogSelection(wailsApp.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+	options := &application.SaveFileDialogOptions{
 		Title:    title,
 		Filename: defaultFilename,
 		Filters:  []application.FileFilter{{DisplayName: "Backup bundle (*.zip)", Pattern: "*.zip"}},
-	}).PromptForSingleSelection())
+	}
+	if window, ok := mainWindow(); ok {
+		options.Window = window
+	}
+	return dialogSelection(wailsApp.Dialog.SaveFileWithOptions(options).PromptForSingleSelection())
 }
 
 // openFileDialog shows a single-selection open dialog configured by configure,
-// or selects nothing before Wails exists.
+// or selects nothing before Wails exists. The dialog is owned by the main
+// window, so on Windows it stays modal over the app instead of opening behind it.
 func openFileDialog(configure func(*application.OpenFileDialogStruct)) (string, error) {
 	wailsApp := application.Get()
 	if wailsApp == nil {
@@ -122,6 +127,9 @@ func openFileDialog(configure func(*application.OpenFileDialogStruct)) (string, 
 	}
 	dialog := wailsApp.Dialog.OpenFile()
 	configure(dialog)
+	if window, ok := mainWindow(); ok {
+		dialog.AttachToWindow(window)
+	}
 	return dialogSelection(dialog.PromptForSingleSelection())
 }
 

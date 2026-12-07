@@ -27,7 +27,7 @@ Build inputs and outputs for the Wails v3 toolchain. The project Taskfile is
 wails3 task version   # the declared version
 wails3 build          # build/bin/autoreas-bridge.exe (production flags)
 wails3 package        # build + NSIS installer (needs makensis on PATH)
-wails3 dev            # Vite through bun + the app; rebuilds bin/ as a dev build
+wails3 dev            # Vite through bun + the app; dev build is bin/autoreas-bridge-dev.exe
 ```
 
 `wails3 dev` writes to the live database unless `AUTOREAS_DATA_DIR` points at a

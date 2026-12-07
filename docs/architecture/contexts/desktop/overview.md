@@ -238,8 +238,8 @@ memory and starts over with every process.
 
 | Trigger | Entry |
 |---|---|
-| Process start | `main.go` → `desktop.Options` → `App.startup` (`internal/desktop/app.go`) |
-| Process exit | `App.shutdown` (`internal/desktop/app.go`) |
+| Process start | `main.go` → `desktop.Run` → `application.New` → `appLifecycle.ServiceStartup` → `App.startup` (`internal/desktop/shell.go`, `app.go`) |
+| Process exit | `appLifecycle.ServiceShutdown` → `App.shutdown` (`internal/desktop/shell.go`, `app.go`) |
 | Second launch | `App.onSecondInstanceLaunch` (`internal/desktop/app.go`) |
 | Readiness | `internal/desktop/app_readiness.go` `GetReadiness`, event `bridge.readiness` |
 | Today schedule and day badges | `internal/desktop/app_runtime.go` `GetEpisodeSchedule`, `GetEpisodeDayCounts` (handle `episodes`) |

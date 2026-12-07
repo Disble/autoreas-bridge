@@ -325,7 +325,7 @@ flowchart LR
   card shows loading while a newer request settles. A `starting` module shows the skeleton, a
   `failed` module or a rejected read shows the surface Alert, and another anime's previous section
   counts as loading. Re-analysis, cancel and save run as `useBridgeMutation`s with the card's own
-  review, Alert and copy. Re-analysis progress stays a per-run `EventsOn` listener
+  review, Alert and copy. Re-analysis progress stays a per-run `Events.On` listener (through `onWailsEvent`)
   (`onEpisodeReanalysisProgress`), not an invalidation.
 
 ## Frontend: Catalog, History and Detail

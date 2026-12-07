@@ -9,7 +9,7 @@ import (
 // clipboardCopyIntent is the clipboard.copy handler: it writes the text frozen into the pressed
 // action's args to the desktop clipboard, through the same a.copyText seam CopyAnimePage and
 // CopyAnimeFolder already use (app_desktop_actions.go), which defaults to
-// wruntime.ClipboardSetText at the composition root.
+// the Wails Clipboard.SetText call in wails_runtime.go (copyToClipboard).
 //
 // It copies the FROZEN value and re-derives nothing. That is the whole point of the PendingIntent
 // model here: a jdownloader_offline notification names hoster links found during a run that ended

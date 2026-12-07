@@ -46,6 +46,19 @@ package, `wailsjs/`, `window.go` or `window.runtime`.
   (`internal/assetserver/build_dev.go`), while Vite on `localhost` can bind `[::1]` alone, which left
   the dev window on a permanent HTTP 502; the dev task starts Vite with `--host 127.0.0.1`.
 - **Single instance** keeps the same lock id derivation; the second launch surfaces the running window.
+- **Runtime seams reach Wails through `application.Get()`.** The guide injects `*application.App` into
+  the service. The seams (emit, window, quit, URL, clipboard, dialogs) keep their v2 signatures,
+  including a `context.Context` they no longer read, so every test that replaces them is unchanged;
+  `application.Get()` is nil before `Run`, and each seam then does nothing. Removing the unused
+  parameter is a separate refactor.
+- **Dialogs are owned by the main window.** Open dialogs call `AttachToWindow` and the save dialog
+  sets `Window`; without a parent HWND a Windows file dialog is not modal over the app and can open
+  behind it.
+- **`wails3 dev` stops its process tree gracefully.** The v3 dev loop runs `taskkill /T /PID` without
+  `/F` (`internal/commands/manifest_process_windows.go`). On 2026-12-07 an installed Bridge closed
+  cleanly while a `wails3 dev` session ran against the live data directory; the cause was not proven.
+  Run `wails3 dev` with `AUTOREAS_DATA_DIR` pointing at a copy, never next to a production instance
+  on the live data directory.
 
 ### Frontend
 
