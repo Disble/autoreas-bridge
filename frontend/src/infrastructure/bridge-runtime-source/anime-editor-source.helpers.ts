@@ -9,9 +9,9 @@ import {
   OpenAnimeFolder,
   OpenAnimePage,
   SaveAnimeEditor,
-} from '../../../wailsjs/go/desktop/App';
-import { contracts as wailsContracts } from '../../../wailsjs/go/models';
-import type { desktop as wailsDesktop } from '../../../wailsjs/go/models';
+} from '../../../bindings/autoreas-bridge/internal/desktop/app';
+import type * as wailsContracts from '../../../bindings/autoreas-bridge/internal/api/contracts/models';
+import type * as wailsDesktop from '../../../bindings/autoreas-bridge/internal/desktop/models';
 import type { AnimeDesktopActionsSource, AnimeEditorSource } from '../../shared/contracts/anime-editor-source.types';
 import type { AnimeSource } from '../../shared/contracts/anime-source.types';
 import type {
@@ -29,19 +29,19 @@ import type {
 } from '../../shared/contracts/anime.types';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
-import { invokeGoBinding } from '../wails-bindings.helpers';
+import { invokeGoBinding, toStringRecord } from '../wails-bindings.helpers';
 
 /**
  * Calls one Editor, create or desktop-action binding: its rejection becomes a
  * `BridgeError`, and a binding that never attaches rejects as `unavailable`
  * instead of answering an "error" outcome.
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 function callAnimeEditorBinding<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 
@@ -128,13 +128,18 @@ function toAnimeEditorRecord(record: wailsContracts.AnimeEditorRecord): AnimeEdi
   return { animeId: record.animeId, modifiedAt: record.modifiedAt, frequent: toAnimeEditorFrequentFields(record), details: toAnimeEditorDetailFields(record) };
 }
 
+/** True when a generated optional pointer field is absent; v3 types it `T | null | undefined`. */
+function isAbsent<T>(value: T | null | undefined): value is null | undefined {
+  return value === undefined || value === null;
+}
+
 /** Maps a record-load result, carrying the record only when one came back. */
 function toAnimeEditorRecordResult(result: wailsContracts.AnimeEditorRecordResult): AnimeEditorRecordResult {
   return {
     outcome: toOutcome(result.outcome),
     message: result.message,
-    details: result.details,
-    ...(result.record === undefined ? {} : { record: toAnimeEditorRecord(result.record) }),
+    details: toStringRecord(result.details),
+    ...(isAbsent(result.record) ? {} : { record: toAnimeEditorRecord(result.record) }),
   };
 }
 
@@ -146,11 +151,11 @@ function toAnimeEditorSaveResult(result: wailsContracts.AnimeEditorSaveResult): 
   return {
     outcome: toOutcome(result.outcome),
     message: result.message,
-    details: result.details,
+    details: toStringRecord(result.details),
     animeId: result.animeId,
     modifiedAt: result.modifiedAt,
     conflictId: result.conflictId,
-    ...(result.record === undefined ? {} : { record: toAnimeEditorRecord(result.record) }),
+    ...(isAbsent(result.record) ? {} : { record: toAnimeEditorRecord(result.record) }),
   };
 }
 
@@ -171,7 +176,7 @@ function toAnimeEditorScheduleBoard(board: wailsContracts.AnimeEditorScheduleBoa
       placements: entry.placements.map(toSchedulePlacement),
       status: entry.status,
       progress: entry.progress,
-      cover: entry.cover,
+      cover: entry.cover ?? undefined,
       originHighlighted: entry.originHighlighted,
     })),
   };
@@ -179,7 +184,7 @@ function toAnimeEditorScheduleBoard(board: wailsContracts.AnimeEditorScheduleBoa
 
 /** Maps a board-load result, carrying the board only when one came back. */
 function toAnimeEditorScheduleBoardResult(result: wailsContracts.AnimeEditorScheduleBoardResult): AnimeEditorScheduleBoardResult {
-  return { outcome: toOutcome(result.outcome), message: result.message, details: result.details, ...(result.board === undefined ? {} : { board: toAnimeEditorScheduleBoard(result.board) }) };
+  return { outcome: toOutcome(result.outcome), message: result.message, details: toStringRecord(result.details), ...(isAbsent(result.board) ? {} : { board: toAnimeEditorScheduleBoard(result.board) }) };
 }
 
 /**
@@ -188,9 +193,9 @@ function toAnimeEditorScheduleBoardResult(result: wailsContracts.AnimeEditorSche
  */
 function toAnimeEditorScheduleApplyResult(result: wailsContracts.AnimeEditorScheduleApplyResult): AnimeEditorScheduleApplyResult {
   return {
-    outcome: toOutcome(result.outcome), message: result.message, details: result.details,
+    outcome: toOutcome(result.outcome), message: result.message, details: toStringRecord(result.details),
     modifiedAt: result.modifiedAt, conflictId: result.conflictId,
-    ...(result.board === undefined ? {} : { board: toAnimeEditorScheduleBoard(result.board) }),
+    ...(isAbsent(result.board) ? {} : { board: toAnimeEditorScheduleBoard(result.board) }),
   };
 }
 
@@ -275,7 +280,7 @@ function toAnimeCreateResult(result: wailsContracts.AnimeCreateResult): AnimeCre
     modifiedAt: result.modifiedAt,
     ...(result.animeIds === undefined ? {} : { animeIds: result.animeIds }),
     ...(result.conflictId === undefined ? {} : { conflictId: result.conflictId }),
-    ...(result.details === undefined ? {} : { details: result.details }),
+    ...(result.details === undefined ? {} : { details: toStringRecord(result.details) }),
   };
 }
 

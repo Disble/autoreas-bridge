@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { createModulesTestWrapper } from '../../../shared/query/test-support/bridge-modules.test-support';
 import { AppLayout } from '../AppLayout';
 import { BRIDGE_READINESS_GATE } from '../../../shared/query/bridge-runtime/bridge-runtime.constants';
+import { installWailsHost, resetWailsHost } from '../../../test/wails-host.test-support';
 
 vi.mock('../../NotificationToasts', () => ({
   NotificationToasts: () => <div data-testid="notification-toasts" />,
@@ -15,10 +16,10 @@ vi.mock('../../NotificationToasts', () => ({
 // poll left running; these suites are about the dispatcher, not the loader.
 beforeEach(() => {
   vi.spyOn(BRIDGE_READINESS_GATE, 'whenReady').mockResolvedValue();
-  window.go = { desktop: { App: { GetKeymap: () => Promise.resolve('') } } } as never;
+  installWailsHost({ GetKeymap: () => Promise.resolve('') });
 });
 afterEach(() => {
-  Reflect.deleteProperty(window, 'go');
+  resetWailsHost();
 });
 
 describe('AppLayout', () => {

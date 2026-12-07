@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useIsolatedWailsRuntime } from './bridge-runtime-source.test-support';
+import { installWailsHost, wireFailure } from '../../test/wails-host.test-support';
 
 /** A coded failure exactly as the desktop error formatter sends it. */
 const codedFailure = '{"code":"unavailable","message":"settings is starting"}';
@@ -51,7 +52,7 @@ describe('settings-source', () => {
   useIsolatedWailsRuntime();
 
   it.each(SETTINGS_CALLS)('%s rejects a coded failure with its code and plain message', async (method, binding) => {
-    window.go = { desktop: { App: { [binding]: vi.fn().mockRejectedValue(new Error(codedFailure)) } } } as never;
+    installWailsHost({ [binding]: vi.fn().mockRejectedValue(wireFailure(codedFailure)) });
 
     await expect(callSettings(method)).rejects.toMatchObject({ name: 'BridgeError', code: 'unavailable', message: 'settings is starting' });
   });
@@ -82,7 +83,7 @@ describe('settings-source', () => {
       GetSeasonCheckTime: vi.fn().mockResolvedValue('21:00'),
       SetSeasonCheckTime: vi.fn().mockResolvedValue(undefined),
     };
-    window.go = { desktop: { App: app } } as never;
+    installWailsHost(app);
     const { createSettingsSource } = await import('../settings-source/settings-source.helpers');
     const source = createSettingsSource();
 

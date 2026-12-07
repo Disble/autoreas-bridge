@@ -63,15 +63,15 @@ recognises. The 3.0.0 entry in `CHANGELOG.md` must therefore say: "open the app 
 
 `TestDeprecatedMigrationsAreGoneByTheNextMajor`, in `internal/sync/deprecated_migrations_test.go`:
 
-- it walks up from the package directory to the real `wails.json` and reads `info.productVersion`;
+- it walks up from the package directory to the real `build/config.yml` and reads `info.version`;
 - while the major is below 3 it passes;
 - once the major is 3 or more, it fails if any Go file under `internal/` still carries the
   `Deprecated: upgrade-only migration` marker, and its message lists each marked `path:line` and
   points here.
 
 The test is the only file allowed to name the marker without being deprecated itself. It resolves
-the repository root from the working directory and reads `wails.json` and the source tree, never git
+the repository root from the working directory and reads `build/config.yml` and the source tree, never git
 history, so it can be exercised on a copy of the tree: build it with `go test -c`, then run that
-binary with its working directory inside the copy, whose `wails.json` has a 3.x `info.productVersion`
+binary with its working directory inside the copy, whose `build/config.yml` has a 3.x `info.version`
 and which holds the marked files (it fails, naming each `path:line`) or not (it passes). A future
 upgrade-only migration joins this register by carrying the same marker and a row in the table above.

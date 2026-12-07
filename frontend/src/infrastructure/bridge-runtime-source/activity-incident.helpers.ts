@@ -1,4 +1,5 @@
-import type { activityread, desktop } from '../../../wailsjs/go/models';
+import type * as activityread from '../../../bindings/autoreas-bridge/internal/observability/activityread/models';
+import type * as desktop from '../../../bindings/autoreas-bridge/internal/desktop/models';
 import type {
   ActivityChangeContext,
   ActivityEventSummary,
@@ -9,6 +10,7 @@ import type {
   ActivityRunStep,
   ActivityRunStory,
 } from '../../shared/contracts/activity-incident.types';
+import { toStringRecord } from '../wails-bindings.helpers';
 
 /** Maps one folded request row; a nil status or duration becomes undefined. */
 function mapFoldedRequest(row: activityread.FoldedRequest): ActivityFoldedRequest {
@@ -113,8 +115,8 @@ export function mapActivityRequestResult(result: desktop.ActivityRequestResult):
     responseBody: detail.responseBody ?? undefined,
     responseBodyState: detail.responseBodyState ?? '',
     deviceName: detail.deviceName,
-    requestHeaders: detail.requestHeaders,
-    responseHeaders: detail.responseHeaders,
+    requestHeaders: toStringRecord(detail.requestHeaders),
+    responseHeaders: toStringRecord(detail.responseHeaders),
   };
 }
 

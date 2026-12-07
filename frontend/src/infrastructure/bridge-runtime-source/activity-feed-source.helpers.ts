@@ -1,5 +1,5 @@
-import { GetActivityChangeContext, GetActivityEvent, GetActivityOverview, GetActivityPhoneReport, SearchActivityFeed } from '../../../wailsjs/go/desktop/App';
-import type { activityread } from '../../../wailsjs/go/models';
+import { GetActivityChangeContext, GetActivityEvent, GetActivityOverview, GetActivityPhoneReport, SearchActivityFeed } from '../../../bindings/autoreas-bridge/internal/desktop/app';
+import type * as activityread from '../../../bindings/autoreas-bridge/internal/observability/activityread/models';
 import type { ActivityLedgerLine, ActivityLineMark } from '../../shared/contracts/activity-ledger.types';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
@@ -209,13 +209,13 @@ export function mapActivityOverview(view: activityread.OverviewView): ActivityOv
  * binding that never attaches rejects as `unavailable` instead of answering a
  * fallback value.
  *
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 export function callActivityBinding<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 

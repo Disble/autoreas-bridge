@@ -5,24 +5,24 @@ import {
   GetAnimeWatchHistoryPage,
   GetWatchHistoryPage,
   PreviewAnimeCover,
-} from '../../../wailsjs/go/desktop/App';
+} from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import type { AnimeCoverPreviewSource, AnimeCoverResult, AnimeSource } from '../../shared/contracts/anime-source.types';
 import type { Anime, AnimeDetail, WatchHistoryPage } from '../../shared/contracts/anime.types';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
-import { invokeGoBinding } from '../wails-bindings.helpers';
+import { invokeGoBinding, narrowBinding } from '../wails-bindings.helpers';
 
 /**
  * Calls one anime binding: its rejection becomes a `BridgeError`, and a
  * binding that never attaches rejects as `unavailable` instead of answering a
  * fallback value.
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 function callAnimeBinding<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 
@@ -36,8 +36,8 @@ function callAnimeBinding<T>(bindingName: string, call: () => Promise<T>): Promi
  */
 export function createAnimeSource(): AnimeSource & AnimeCoverPreviewSource {
   return {
-    getAnimes: () => callAnimeBinding<readonly Anime[]>('GetAnimes', () => GetAnimes()),
-    getAnimeDetail: (animeId) => callAnimeBinding<AnimeDetail>('GetAnimeDetail', () => GetAnimeDetail(animeId)),
+    getAnimes: () => callAnimeBinding<readonly Anime[]>('GetAnimes', () => narrowBinding<readonly Anime[]>(GetAnimes())),
+    getAnimeDetail: (animeId) => callAnimeBinding<AnimeDetail>('GetAnimeDetail', () => narrowBinding<AnimeDetail>(GetAnimeDetail(animeId))),
     getWatchHistoryPage: (request) =>
       callAnimeBinding<WatchHistoryPage>('GetWatchHistoryPage', () => GetWatchHistoryPage({ ...request, animeIds: [...request.animeIds] })),
     getAnimeWatchHistoryPage: (request) =>

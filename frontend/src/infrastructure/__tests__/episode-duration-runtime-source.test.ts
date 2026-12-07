@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useIsolatedWailsRuntime } from './bridge-runtime-source.test-support';
+import { codedBindingFailure, installWailsEvents, installWailsHost } from '../../test/wails-host.test-support';
 
 /** The draft's view of one anime, as the Editor sends it. */
 const REQUEST = { animeId: 'anime-1', folder: 'D:/Anime/Frieren', totalEpisodes: 12, kind: 0 };
 
 /**
  * Attaches fake Go bindings and lets the adapter's readiness poll see them.
- * @param app The fake `window.go.desktop.App` methods.
+ * @param app The stubbed `desktop.App` methods.
  */
 async function attachBindings(app: Record<string, unknown>): Promise<void> {
   const { WAILS_BINDINGS_POLL_MS } = await import('../wails-bindings.helpers');
-  window.go = { desktop: { App: app } } as never;
+  installWailsHost(app);
   await vi.advanceTimersByTimeAsync(WAILS_BINDINGS_POLL_MS);
 }
 
@@ -75,7 +76,7 @@ describe('episode-duration runtime source', () => {
 
   it('rejects every binding with the coded failure the episodes module sent', async () => {
     const { createEpisodeDurationRuntimeSource } = await import('../bridge-runtime-source/episode-duration-runtime-source.helpers');
-    const starting = () => Promise.reject(new Error('{"code":"unavailable","message":"episodes is starting"}'));
+    const starting = () => Promise.reject(codedBindingFailure('unavailable', 'episodes is starting'));
     const source = createEpisodeDurationRuntimeSource();
     const calls = [
       source.getEpisodeDurationSection(REQUEST),
@@ -155,7 +156,7 @@ describe('episode-duration runtime source', () => {
       handler = callback;
       return () => undefined;
     });
-    window.runtime = { EventsOnMultiple: eventsOnMultiple } as never;
+    installWailsEvents(eventsOnMultiple);
     const { createEpisodeDurationRuntimeSource } = await import('../bridge-runtime-source/episode-duration-runtime-source.helpers');
     const listener = vi.fn();
     const unsubscribe = createEpisodeDurationRuntimeSource().onEpisodeReanalysisProgress(listener);
@@ -165,7 +166,7 @@ describe('episode-duration runtime source', () => {
     unsubscribe();
     handler?.({ animeId: 'anime-1', index: 6, total: 12, episode: 6 });
 
-    expect(eventsOnMultiple).toHaveBeenCalledWith('episode.durations_reanalysis_progress', expect.any(Function), -1);
+    expect(eventsOnMultiple).toHaveBeenCalledWith('episode.durations_reanalysis_progress', expect.any(Function));
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith({ animeId: 'anime-1', index: 5, total: 12, episode: 5 });
   });
@@ -185,7 +186,7 @@ describe('episode-duration runtime source save', () => {
     const save = vi.fn()
       .mockResolvedValueOnce({ outcome: 'applied', changed: 2 })
       .mockResolvedValueOnce({ outcome: 'no_op', changed: 0 })
-      .mockRejectedValueOnce(new Error('{"code":"internal","message":"save episode durations: disk full"}'))
+      .mockRejectedValueOnce(codedBindingFailure('internal', 'save episode durations: disk full'))
       .mockResolvedValueOnce({ outcome: 'later', changed: 3 });
     const source = createEpisodeDurationRuntimeSource();
     const applied = source.saveEpisodeDurations('anime-1', EDITS);

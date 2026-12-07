@@ -5,11 +5,10 @@ frontend/dist
 resources/autoreas-data/*.dat
 .atl/active-sdd-change
 frontend/package.json.md5
-# Wails regenerates these on every build (and wipes the runtime directory
-# outright), so they were never editable source. frontend's postinstall hook
-# rebuilds them into a fresh clone; run `bun --cwd=frontend run generate:bindings`
-# after changing a bound Go method.
-frontend/wailsjs/
+# `wails3 generate bindings` rewrites this directory (-clean) on every run, so it was
+# never editable source. frontend's postinstall hook rebuilds it in a fresh clone; run
+# `bun --cwd=frontend run generate:bindings` after changing a bound Go method.
+frontend/bindings/
 frontend/.stryker-*/
 frontend/reports/
 resources/autoreas-bridge-full-icon.png
@@ -32,3 +31,11 @@ opencode.json
 
 # Nested git worktrees are other checkouts; keep them out of the index and the gates.
 .worktrees/
+
+# Wails v3 build outputs. build/.generated is `wails3 task windows:assets` scratch (file
+# properties, manifest, installer defines derived from build/config.yml); wails_tools.nsh is its
+# copy beside project.nsi; the syso is a transient link resource the Windows build removes.
+build/.generated/
+build/windows/nsis/wails_tools.nsh
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+*.syso

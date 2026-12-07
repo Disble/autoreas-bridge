@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { DevicesSource } from '../../../shared/contracts/devices.types';
 import { useIsolatedWailsRuntime } from '../../__tests__/bridge-runtime-source.test-support';
+import { installWailsHost, wireFailure } from '../../../test/wails-host.test-support';
 
 /** One paired device as `GetConnectedDevices` answers it. */
 const TABLET = {
@@ -19,7 +20,7 @@ const TABLET = {
 /** One pending anime sync as `GetSyncingAnimeItems` answers it. */
 const PENDING = { animeId: 'anime-9', title: 'Frieren', changeType: 'update', pendingChanges: 1, changedFields: ['nrocapvisto'], lastChangedAtMs: 1, active: 1 };
 
-/** Every Devices binding, as `window.go.desktop.App` exposes it, mapped to its source call. */
+/** Every Devices binding, as the generated `desktop.App` module names it, mapped to its source call. */
 const CALLS: ReadonlyArray<readonly [binding: string, call: (source: DevicesSource) => Promise<unknown>]> = [
   ['GetEffectiveAddress', (source) => source.getEffectiveAddress()],
   ['GetPairingToken', (source) => source.getPairingToken()],
@@ -29,9 +30,9 @@ const CALLS: ReadonlyArray<readonly [binding: string, call: (source: DevicesSour
   ['TriggerReconcile', (source) => source.triggerReconcile()],
 ];
 
-/** Attaches Devices bindings to a fake Wails `window.go`. */
+/** Attaches Devices bindings to the Wails host test seam. */
 function attachBindings(bindings: Readonly<Record<string, unknown>>) {
-  window.go = { desktop: { App: bindings } } as never;
+  installWailsHost(bindings);
 }
 
 describe('createDevicesSource', () => {
@@ -71,7 +72,7 @@ describe('createDevicesSource', () => {
     ['a plain rejection', 'boom', { code: 'internal', message: 'boom' }],
   ])('rejects every call with a BridgeError when %s, never with a fallback', async (_label, rejection, expected) => {
     const { createDevicesSource } = await import('../devices-source.helpers');
-    attachBindings(Object.fromEntries(CALLS.map(([binding]) => [binding, vi.fn().mockRejectedValue(new Error(rejection))])));
+    attachBindings(Object.fromEntries(CALLS.map(([binding]) => [binding, vi.fn().mockRejectedValue(wireFailure(rejection))])));
     const source = createDevicesSource();
 
     for (const [, call] of CALLS) {

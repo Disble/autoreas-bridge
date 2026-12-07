@@ -348,16 +348,16 @@ type bindingFailure struct {
 	Message string      `json:"message"`
 }
 
-// formatBindingError is the Wails ErrorFormatter. Wails turns any object into
-// "[object Object]" in JS, so a coded failure travels as a JSON string
-// {"code":…,"message":…}. Every other error keeps its plain message, exactly as
-// Wails sends it without a formatter, so legacy bindings keep their messages
-// until their module migrates (ADR-032 §2).
-func formatBindingError(err error) any {
+// marshalBindingError is the Wails MarshalError. Wails sends its JSON as the
+// cause of the call error, so a coded failure reaches the frontend as
+// {"code":…,"message":…}. Every other error returns nil and keeps the Wails
+// default, whose call error still carries the plain message, so legacy bindings
+// keep their messages until their module migrates (ADR-032 §2).
+func marshalBindingError(err error) []byte {
 	code, ok := apperr.CodeOf(err)
 	if !ok {
-		return err.Error()
+		return nil
 	}
 	encoded, _ := json.Marshal(bindingFailure{Code: code, Message: err.Error()})
-	return string(encoded)
+	return encoded
 }

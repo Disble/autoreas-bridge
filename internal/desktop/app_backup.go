@@ -21,7 +21,7 @@ import (
 // (ADR-018).
 //
 // It defaults to "dev" because this repository currently carries no version
-// constant anywhere -- wails.json declares none and no Go file defines one.
+// constant anywhere -- build/config.yml declares it for the build and no Go file defines one.
 // If a release version constant is introduced later, this is the single
 // place to wire it.
 var bridgeVersion = "dev"

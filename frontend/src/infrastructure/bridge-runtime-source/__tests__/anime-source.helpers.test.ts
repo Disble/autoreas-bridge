@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { useIsolatedWailsRuntime } from '../../__tests__/bridge-runtime-source.test-support';
+import { installWailsHost, wireFailure } from '../../../test/wails-host.test-support';
 
 /** One catalog row as `GetAnimes` answers it. */
 const FRIEREN_ROW = { id: 'anime-1', name: 'Frieren' };
@@ -10,7 +11,7 @@ const PAGE = { items: [], nextCursor: '1700000000000:1', status: 'ok' };
 
 /** The six anime read bindings, each answering `answer` or rejecting with `rejection`. */
 function animeBindings(answer: (name: string) => unknown, rejection?: string) {
-  const binding = (name: string) => (rejection === undefined ? vi.fn().mockResolvedValue(answer(name)) : vi.fn().mockRejectedValue(new Error(rejection)));
+  const binding = (name: string) => (rejection === undefined ? vi.fn().mockResolvedValue(answer(name)) : vi.fn().mockRejectedValue(wireFailure(rejection)));
   return {
     GetAnimes: binding('GetAnimes'),
     GetAnimeDetail: binding('GetAnimeDetail'),
@@ -21,9 +22,9 @@ function animeBindings(answer: (name: string) => unknown, rejection?: string) {
   };
 }
 
-/** Attaches the anime read bindings to a fake Wails `window.go`. */
+/** Attaches the anime read bindings to the Wails host test seam. */
 function attachBindings(bindings: ReturnType<typeof animeBindings>) {
-  window.go = { desktop: { App: bindings } } as never;
+  installWailsHost(bindings);
 }
 
 /** Calls every read of the source once. */

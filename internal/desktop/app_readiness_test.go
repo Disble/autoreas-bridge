@@ -302,23 +302,25 @@ func TestReadinessBridgeNeedsAContext(t *testing.T) {
 	}
 }
 
-func TestFormatBindingError(t *testing.T) {
+func TestMarshalBindingError(t *testing.T) {
 	t.Parallel()
 
-	formatter := buildAppOptions(newAppTestApp(t), embed.FS{}).ErrorFormatter
+	marshal := buildAppOptions(newAppTestApp(t), embed.FS{}).App.MarshalError
 	cases := []struct {
 		name string
 		err  error
-		want string
+		want []byte
 	}{
-		{"wrapped coded failure keeps its code", fmt.Errorf("load: %w", apperr.InvalidArgument("day must be 0-6")), `{"code":"invalid_argument","message":"load: day must be 0-6"}`},
-		{"quotes are escaped", apperr.Internal(errors.New(`bad "row"`)), `{"code":"internal","message":"bad \"row\""}`},
-		{"forged readiness code is internal", forgedUnavailable{}, `{"code":"internal","message":"pretend starting"}`},
-		{"legacy error keeps its plain message", errors.New("episode service unavailable"), "episode service unavailable"},
+		{"wrapped coded failure keeps its code", fmt.Errorf("load: %w", apperr.InvalidArgument("day must be 0-6")), []byte(`{"code":"invalid_argument","message":"load: day must be 0-6"}`)},
+		{"quotes are escaped", apperr.Internal(errors.New(`bad "row"`)), []byte(`{"code":"internal","message":"bad \"row\""}`)},
+		{"forged readiness code is internal", forgedUnavailable{}, []byte(`{"code":"internal","message":"pretend starting"}`)},
+		// nil hands the error to Wails' default marshaling; the plain message still travels as the
+		// call error's message.
+		{"legacy error falls back to the default", errors.New("episode service unavailable"), nil},
 	}
 	for _, tc := range cases {
-		if got := formatter(tc.err); got != tc.want {
-			t.Errorf("%s: ErrorFormatter() = %#v, want %#v", tc.name, got, tc.want)
+		if got := marshal(tc.err); string(got) != string(tc.want) || (got == nil) != (tc.want == nil) {
+			t.Errorf("%s: MarshalError() = %q, want %q", tc.name, got, tc.want)
 		}
 	}
 }

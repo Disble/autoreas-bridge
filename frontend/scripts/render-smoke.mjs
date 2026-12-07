@@ -12,10 +12,11 @@
 // can do.
 //
 // Deliberately NOT used here, each verified as a dead end:
-//   - WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port : Wails
-//     overrides it, no CDP port ever opens.
-//   - windows.Options{AdditionalBrowserArgs} : does not exist in Wails v2.12.0,
-//     it is a v3 field.
+//   - WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port : Wails v2
+//     overrode it and no CDP port opened; not re-measured on v3.
+//   - application.Options{Windows: {AdditionalBrowserArgs}} : exists in Wails v3,
+//     but it is compiled into the app, so a debugging port would ship in the
+//     binary, and this smoke must not need an app build.
 //   - jsdom against dist : jsdom 29 removed ResourceLoader, cannot execute
 //     <script type="module">, and lacks ResizeObserver/getAnimations, so it
 //     throws for reasons a real browser never would.

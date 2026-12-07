@@ -8,7 +8,7 @@ import {
   SetKeymap,
   SetLibraryRoot,
   SetSeasonCheckTime,
-} from '../../../wailsjs/go/desktop/App';
+} from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import type { LibraryRootChangePreview, SettingsSource } from '../../shared/contracts/settings.types';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
@@ -18,13 +18,13 @@ import { invokeGoBinding } from '../wails-bindings.helpers';
  * Calls one Settings binding: its rejection becomes a `BridgeError`, and a
  * binding that never attaches rejects as `unavailable` instead of answering a
  * fallback value.
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 function callSettingsBinding<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 

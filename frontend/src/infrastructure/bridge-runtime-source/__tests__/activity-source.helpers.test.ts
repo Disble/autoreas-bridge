@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { ActivityFeedSource, ActivitySource } from '../../../shared/contracts/activity.types';
 import { useIsolatedWailsRuntime } from '../../__tests__/bridge-runtime-source.test-support';
+import { installWailsHost, wireFailure } from '../../../test/wails-host.test-support';
 
 /** Both Activity sources, as the bridge runtime builds them. */
 interface ActivitySources {
@@ -9,7 +10,7 @@ interface ActivitySources {
   readonly feed: ActivityFeedSource;
 }
 
-/** Every Activity binding, as `window.go.desktop.App` exposes it, mapped to its source call. */
+/** Every Activity binding, as the generated `desktop.App` module names it, mapped to its source call. */
 const CALLS: ReadonlyArray<readonly [binding: string, call: (sources: ActivitySources) => Promise<unknown>]> = [
   ['PinActivityMoment', ({ activity }) => activity.pinMoment()],
   ['GetActivityIncident', ({ activity }) => activity.getIncident(1)],
@@ -22,9 +23,9 @@ const CALLS: ReadonlyArray<readonly [binding: string, call: (sources: ActivitySo
   ['GetActivityPhoneReport', ({ feed }) => feed.getPhoneReport(1)],
 ];
 
-/** Attaches Activity bindings to a fake Wails `window.go`. */
+/** Attaches Activity bindings to the Wails host test seam. */
 function attachBindings(bindings: Readonly<Record<string, unknown>>) {
-  window.go = { desktop: { App: bindings } } as never;
+  installWailsHost(bindings);
 }
 
 /**
@@ -77,7 +78,7 @@ describe('createActivityWailsSource', () => {
     ['the module failed', '{"code":"failed_precondition","message":"observability: db closed"}', { code: 'failed_precondition', message: 'observability: db closed' }],
     ['a plain rejection', 'boom', { code: 'internal', message: 'boom' }],
   ])('rejects every Activity call with a BridgeError when %s, never with a fallback', async (_label, rejection, expected) => {
-    attachBindings(Object.fromEntries(CALLS.map(([binding]) => [binding, vi.fn().mockRejectedValue(new Error(rejection))])));
+    attachBindings(Object.fromEntries(CALLS.map(([binding]) => [binding, vi.fn().mockRejectedValue(wireFailure(rejection))])));
     const sources = await importSources();
 
     for (const [, call] of CALLS) {

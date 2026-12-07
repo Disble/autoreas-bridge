@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { activityread } from '../../../../wailsjs/go/models';
+import * as activityread from '../../../../bindings/autoreas-bridge/internal/observability/activityread/models';
+import { installWailsHost, resetWailsHost } from '../../../test/wails-host.test-support';
 
 /** A complete Go LedgerLine payload. */
 function goLedgerLine(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -59,21 +60,21 @@ function goOverview(overrides: Record<string, unknown> = {}): activityread.Overv
   });
 }
 
-/** Attaches fake generated bindings under `window.go.desktop.App`. */
+/** Attaches fake generated bindings, by `App` method name, to the Wails host seam. */
 function attachBindings(app: Record<string, unknown>) {
-  Reflect.set(window, 'go', { desktop: { App: app } });
+  installWailsHost(app);
 }
 
 describe('feed-source', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
-    Reflect.deleteProperty(window, 'go');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
+    resetWailsHost();
   });
 
   it('maps a Go FeedView onto the readonly camelCase contract', async () => {

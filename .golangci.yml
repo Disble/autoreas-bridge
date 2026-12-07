@@ -40,7 +40,7 @@ linters:
               desc: "internal/anime/domain is transport-free; HTTP belongs in internal/api/handlers"
             - pkg: "database/sql"
               desc: "internal/anime/domain is persistence-free; storage concerns belong in an adapter, not the domain"
-            - pkg: "github.com/wailsapp/wails/v2"
+            - pkg: "github.com/wailsapp/wails/v3"
               desc: "internal/anime/domain must not depend on the Wails desktop runtime; keep the domain transport-free"
 
         # Ports stay free of their adapters: internal/api/contracts declares the
@@ -56,7 +56,7 @@ linters:
               desc: "internal/api/contracts is a transport-free port; HTTP wiring belongs in internal/api/handlers"
             - pkg: "database/sql"
               desc: "internal/api/contracts is a persistence-free port; storage concerns belong in an adapter"
-            - pkg: "github.com/wailsapp/wails/v2"
+            - pkg: "github.com/wailsapp/wails/v3"
               desc: "internal/api/contracts must not depend on the Wails desktop runtime"
 
         # Transport confinement: the Wails desktop runtime is a delivery/transport
@@ -69,7 +69,7 @@ linters:
             - "**/internal/**"
             - "!**/internal/desktop/**"
           deny:
-            - pkg: "github.com/wailsapp/wails/v2"
+            - pkg: "github.com/wailsapp/wails/v3"
               desc: "the Wails runtime stays in the composition root (main.go + internal/desktop); inject runtime access into other internal packages instead of importing Wails there"
 
         # Module boundary isolation: internal/myanimelist speaks MyAnimeList's
@@ -96,7 +96,7 @@ linters:
               desc: "internal/cfclearance knows nothing about anime state; the hexagon stays a leaf (ADR-030)"
             - pkg: "autoreas-bridge/internal/desktop"
               desc: "the composition root wires internal/cfclearance, never the other way around (ADR-030)"
-            - pkg: "github.com/wailsapp/wails/v2"
+            - pkg: "github.com/wailsapp/wails/v3"
               desc: "internal/cfclearance imports only the standard library, x/net/publicsuffix, internal/events and the WebView2 engine; the Wails runtime stays at the edge (ADR-030)"
 
         # Module readiness has one writer, the composition root (ADR-032 §1, §3):

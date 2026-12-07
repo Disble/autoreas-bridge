@@ -1,4 +1,4 @@
-import { PickFile, PickFolder } from '../../../wailsjs/go/desktop/App';
+import { PickFile, PickFolder } from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import type { PickerSource } from '../../shared/contracts/picker.types';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
@@ -8,13 +8,13 @@ import { invokeGoBinding } from '../wails-bindings.helpers';
  * Calls one picker binding: its rejection becomes a `BridgeError`, and a
  * binding that never attaches rejects as `unavailable` instead of answering a
  * cancel.
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns The chosen path, or `''` when the user cancelled.
  */
 function callPickerBinding(bindingName: string, call: () => Promise<string>): Promise<string> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 

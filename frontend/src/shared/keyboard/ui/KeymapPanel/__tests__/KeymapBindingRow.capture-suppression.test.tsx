@@ -6,6 +6,7 @@ import type { CommandBinding } from '../../../keyboard.types';
 import { KeyboardDispatcherListener } from '../../KeyboardDispatcherListener/KeyboardDispatcherListener';
 import { KeymapBindingRow } from '../../KeymapBindingRow/KeymapBindingRow';
 import { BRIDGE_READINESS_GATE } from '../../../../query/bridge-runtime/bridge-runtime.constants';
+import { installWailsHost, resetWailsHost } from '../../../../../test/wails-host.test-support';
 
 /** Renders the live router location so a navigation assertion reads where the app landed, not which function ran (mirrors `KeyboardDispatcherListener.react-aria.test.tsx`). */
 function LocationProbe() {
@@ -26,12 +27,12 @@ beforeEach(() => {
   // ready and GetKeymap attached, so the load resolves at once with no binding
   // poll left running; these suites are about the dispatcher, not the loader.
   vi.spyOn(BRIDGE_READINESS_GATE, 'whenReady').mockResolvedValue();
-  window.go = { desktop: { App: { GetKeymap: () => Promise.resolve('') } } } as never;
+  installWailsHost({ GetKeymap: () => Promise.resolve('') });
 });
 afterEach(() => {
   cleanup();
   resetKeyboardStore();
-  Reflect.deleteProperty(window, 'go');
+  resetWailsHost();
 });
 
 describe('KeymapBindingRow capture suppression alongside the real dispatcher (R-4, design D7)', () => {

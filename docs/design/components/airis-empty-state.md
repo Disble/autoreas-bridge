@@ -71,8 +71,8 @@ follow the **container width** through Tailwind v4 container queries, not a prop
 ## Artwork failure
 
 `useAirisEmptyState` drops the `<img>` on `onError`, so a failed asset degrades to nothing instead of
-a broken-image glyph. It happens in the dev loop: under `wails dev` the shell proxies asset requests
-to Vite (`frontend:dev:serverUrl: "auto"`), and requests made while Vite restarts fail with
+a broken-image glyph. It happens in the dev loop: under `wails3 dev` the shell proxies asset requests
+to Vite (`FRONTEND_DEVSERVER_URL`), and requests made while Vite restarts fail with
 `connectex`. A built binary embeds the assets, so it cannot happen there.
 
 ## Shared labels

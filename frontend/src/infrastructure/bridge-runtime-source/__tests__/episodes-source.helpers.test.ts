@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { EpisodeCommandsSource } from '../../../shared/contracts/episodes.types';
 import { useIsolatedWailsRuntime } from '../../__tests__/bridge-runtime-source.test-support';
+import { codedBindingFailure, installWailsHost, wireFailure } from '../../../test/wails-host.test-support';
 
 /** One schedule row as the binding answers it. */
 const FRIEREN_ROW = { animeId: 'anime-1', animeName: 'Frieren', day: 'Viernes', dayOrder: 1, status: 0, episodesWatched: 3, hasCover: false, modified_at: 1000 };
@@ -17,9 +18,9 @@ const EPISODE_COMMANDS = [
   ['RepeatAnime', (source: EpisodeCommandsSource) => source.repeatAnime('anime-1', 1000), ['anime-1', 1000]],
 ] as const;
 
-/** Attaches episode bindings, by `App` method name, to a fake Wails `window.go`. */
+/** Attaches episode bindings, by `App` method name, to the Wails host test seam. */
 function attachBindings(bindings: Readonly<Record<string, unknown>>) {
-  window.go = { desktop: { App: bindings } } as never;
+  installWailsHost(bindings);
 }
 
 describe('createEpisodesSource', () => {
@@ -43,8 +44,8 @@ describe('createEpisodesSource', () => {
   ])('rejects both reads with a BridgeError when %s, never with []', async (_label, rejection, expected) => {
     const { createEpisodesSource } = await import('../episodes-source.helpers');
     attachBindings({
-      GetEpisodeSchedule: vi.fn().mockRejectedValue(new Error(rejection)),
-      GetEpisodeDayCounts: vi.fn().mockRejectedValue(new Error(rejection)),
+      GetEpisodeSchedule: vi.fn().mockRejectedValue(wireFailure(rejection)),
+      GetEpisodeDayCounts: vi.fn().mockRejectedValue(wireFailure(rejection)),
     });
     const source = createEpisodesSource();
 
@@ -67,7 +68,7 @@ describe('createEpisodesSource', () => {
 
   it.each(EPISODE_COMMANDS)('answers the %s outcome and rejects its failure with a BridgeError', async (binding, invoke, args) => {
     const { createEpisodesSource } = await import('../episodes-source.helpers');
-    const call = vi.fn().mockResolvedValueOnce(APPLIED_OUTCOME).mockRejectedValueOnce(new Error('{"code":"unavailable","message":"episodes is starting"}'));
+    const call = vi.fn().mockResolvedValueOnce(APPLIED_OUTCOME).mockRejectedValueOnce(codedBindingFailure('unavailable', 'episodes is starting'));
     attachBindings({ [binding]: call });
     const source = createEpisodesSource();
 

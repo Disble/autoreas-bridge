@@ -9,16 +9,30 @@ import { parseBridgeError, withBridgeErrors } from '../bridge-error.helpers';
 /** `internal/apperr/error-codes.json`, the Go side's list of failure codes. */
 const goErrorCodesPath = findRepositoryFile('internal/apperr/error-codes.json', import.meta.url);
 
+/**
+ * Builds the rejection a failed v3 binding call produces: an Error carrying the Go error text as
+ * its message and, for a coded failure, the `MarshalError` JSON (already parsed by the runtime) as
+ * its cause.
+ * @param message The Go error text.
+ * @param cause The parsed `MarshalError` payload, or nothing for an uncoded failure.
+ * @returns The rejection value.
+ */
+function callError(message: string, cause?: unknown): Error {
+  return cause === undefined ? new Error(message) : new Error(message, { cause });
+}
+
 describe('parseBridgeError', () => {
   it.each([
-    ['a coded JSON failure', new Error('{"code":"unavailable","message":"episodes is starting"}'), 'unavailable', 'episodes is starting'],
-    ['another known code', new Error('{"code":"failed_precondition","message":"episodes: db closed"}'), 'failed_precondition', 'episodes: db closed'],
-    ['an unknown code', new Error('{"code":"teapot","message":"short and stout"}'), 'internal', '{"code":"teapot","message":"short and stout"}'],
-    ['JSON without a string message', new Error('{"code":"not_found","message":7}'), 'internal', '{"code":"not_found","message":7}'],
-    ['JSON that is not an object', new Error('"unavailable"'), 'internal', '"unavailable"'],
-    ['JSON null', new Error('null'), 'internal', 'null'],
-    ['a legacy plain message', new Error('anime not found'), 'internal', 'anime not found'],
-    ['a Wails call timeout', new Error('Call to GetReadiness timed out. Request ID: 4'), 'internal', 'Call to GetReadiness timed out. Request ID: 4'],
+    ['a coded failure', callError('episodes is starting', { code: 'unavailable', message: 'episodes is starting' }), 'unavailable', 'episodes is starting'],
+    ['another known code', callError('episodes: db closed', { code: 'failed_precondition', message: 'episodes: db closed' }), 'failed_precondition', 'episodes: db closed'],
+    ['the cause message over the error text', callError('wrapped', { code: 'not_found', message: 'anime 7 not found' }), 'not_found', 'anime 7 not found'],
+    ['an unknown code', callError('short and stout', { code: 'teapot', message: 'short and stout' }), 'internal', 'short and stout'],
+    ['a cause without a string message', callError('gone', { code: 'not_found', message: 7 }), 'internal', 'gone'],
+    ['a cause that is not an object', callError('plain text', 'unavailable'), 'internal', 'plain text'],
+    ['a null cause', callError('plain text', null), 'internal', 'plain text'],
+    ['an uncoded failure', callError('anime not found'), 'internal', 'anime not found'],
+    ['a coded-looking message without a cause', callError('{"code":"unavailable","message":"x"}'), 'internal', '{"code":"unavailable","message":"x"}'],
+    ['a Wails call timeout', callError('Call to GetReadiness timed out. Request ID: 4'), 'internal', 'Call to GetReadiness timed out. Request ID: 4'],
     ['a non-Error string rejection', '{"code":"unavailable","message":"x"}', 'internal', '{"code":"unavailable","message":"x"}'],
     ['an undefined rejection', undefined, 'internal', 'undefined'],
   ])('%s → %s', (_label, rejection, code, message) => {
@@ -26,7 +40,7 @@ describe('parseBridgeError', () => {
   });
 
   it('keeps a value that already is a BridgeError', () => {
-    const coded = parseBridgeError(new Error('{"code":"not_found","message":"gone"}'));
+    const coded = parseBridgeError(callError('gone', { code: 'not_found', message: 'gone' }));
 
     expect(parseBridgeError(coded)).toBe(coded);
   });
@@ -38,7 +52,7 @@ describe('withBridgeErrors', () => {
   });
 
   it('rejects with the parsed BridgeError', async () => {
-    const rejection = Promise.reject(new Error('{"code":"invalid_argument","message":"day is empty"}'));
+    const rejection = Promise.reject(callError('day is empty', { code: 'invalid_argument', message: 'day is empty' }));
 
     await expect(withBridgeErrors(rejection)).rejects.toMatchObject({ code: 'invalid_argument', message: 'day is empty' });
   });

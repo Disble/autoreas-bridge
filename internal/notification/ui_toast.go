@@ -32,7 +32,7 @@ func NewUIToastAdapter(emit emitFunc) *UIToastAdapter {
 // Deliver emits the notification.push event carrying the whole delivery -- the
 // notification AND the identity behind it, so the toast can address a persisted
 // token rather than only name it. It never returns an error from the emit itself
-// (the underlying wruntime.EventsEmit call has no error return); a nil emit
+// (the underlying Wails Event.Emit call has no error return); a nil emit
 // function is a safe no-op.
 func (a *UIToastAdapter) Deliver(ctx context.Context, delivery Delivery) error {
 	if a == nil || a.emit == nil {

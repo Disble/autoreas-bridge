@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+import { callWailsAppStub, resetWailsHost } from './wails-host.test-support';
 
 /**
  * Unmounts every rendered tree between tests.
@@ -16,21 +17,34 @@ import { afterEach } from 'vitest';
  */
 afterEach(cleanup);
 
-/** Extends the test-time `Window` with the Wails-injected globals adapters check for. */
-declare global {
-  interface Window {
-    go?: {
-      desktop?: {
-        App?: Record<string, (...args: never[]) => unknown>;
-      };
-    };
-    runtime?: {
-      EventsOn?: (...args: unknown[]) => () => void;
-      EventsOnMultiple?: (...args: unknown[]) => () => void;
-      BrowserOpenURL?: (url: string) => void;
-    };
-  }
-}
+/**
+ * The one seam standing in for the Wails host. Adapters reach the Go side through the generated
+ * `desktop.App` module and the `@wailsio/runtime` package. The package resolves to
+ * `wails-runtime.stub.ts` (see `test.alias` in `vite.config.ts`); this mock answers every
+ * generated binding from the stubs a test installs with `installWailsHost`. Nothing is stubbed on
+ * `window`; the host signal is the real `_wails.environment` the host injects.
+ */
+vi.mock('../../bindings/autoreas-bridge/internal/desktop/app', () => {
+    const stubs = new Map<string, (...args: readonly unknown[]) => Promise<unknown>>();
+
+    return new Proxy({} as Record<string, unknown>, {
+        has: (_target, name) => typeof name === 'string' && name !== 'then',
+        get: (_target, name) => {
+            if (typeof name !== 'string' || name === 'then' || name === '__esModule') {
+                return undefined;
+            }
+            let stub = stubs.get(name);
+            if (stub === undefined) {
+                stub = (...args) => callWailsAppStub(name, args);
+                stubs.set(name, stub);
+            }
+            return stub;
+        },
+    });
+});
+
+/** Returns every test to "no Wails host" so one suite never observes what another installed. */
+afterEach(resetWailsHost);
 
 /** jsdom does not implement ResizeObserver; every component under test gets a no-op stub instead. */
 class ResizeObserverMock {

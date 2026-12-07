@@ -14,8 +14,8 @@ import {
   SetScheduleConfig,
   TriggerAnimeDownload,
   TriggerDownloadCheck,
-} from '../../../wailsjs/go/desktop/App';
-import type { contracts } from '../../../wailsjs/go/models';
+} from '../../../bindings/autoreas-bridge/internal/desktop/app';
+import type * as contracts from '../../../bindings/autoreas-bridge/internal/api/contracts/models';
 import type {
   AnimeDownloadReadiness,
   DownloadConfig,
@@ -29,19 +29,19 @@ import type {
 } from '../../shared/contracts/download.types';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
-import { invokeGoBinding } from '../wails-bindings.helpers';
+import { invokeGoBinding, narrowBinding } from '../wails-bindings.helpers';
 
 /**
  * Calls one downloads binding: its rejection becomes a `BridgeError`, and a
  * binding that never attaches rejects as `unavailable` instead of answering a
  * fallback value.
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 function callDownloadsBinding<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 
@@ -115,11 +115,11 @@ export function mapDownloadReadinessSnapshot(snapshot: contracts.DownloadReadine
 export function createDownloadsSource(): DownloadsSource {
   return {
     getDownloadConfig: () =>
-      callDownloadsBinding<DownloadConfig>('GetDownloadConfig', () => GetDownloadConfig()).then(normalizeDownloadConfig),
+      callDownloadsBinding<DownloadConfig>('GetDownloadConfig', () => narrowBinding<DownloadConfig>(GetDownloadConfig())).then(normalizeDownloadConfig),
     getJDStatus: () => callDownloadsBinding<JDStatus>('GetJDStatus', () => GetJDStatus()),
     getJDMaxSimultaneousDownloads: () => callDownloadsBinding('GetJDMaxSimultaneousDownloads', () => GetJDMaxSimultaneousDownloads()),
     setJDConfig: (input) => callDownloadsBinding('SetJDConfig', () => SetJDConfig(input as contracts.JDConfigInput)),
-    getScheduleConfig: () => callDownloadsBinding<ScheduleConfig>('GetScheduleConfig', () => GetScheduleConfig()),
+    getScheduleConfig: () => callDownloadsBinding<ScheduleConfig>('GetScheduleConfig', () => narrowBinding<ScheduleConfig>(GetScheduleConfig())),
     setScheduleConfig: (config) => callDownloadsBinding('SetScheduleConfig', () => SetScheduleConfig(config as contracts.ScheduleConfig)),
     setHosterPriority: (site, items) => callDownloadsBinding('SetHosterPriority', () => SetHosterPriority(site, [...items])),
     setEpisodeRenameEnabled: (enabled) => callDownloadsBinding('SetEpisodeRenameEnabled', () => SetEpisodeRenameEnabled(enabled)),
@@ -130,7 +130,7 @@ export function createDownloadsSource(): DownloadsSource {
       callDownloadsBinding<ScheduleMissedActionResult>('RunMissedScheduleNow', () => RunMissedScheduleNow(localDate)),
     ignoreMissedSchedule: (localDate) =>
       callDownloadsBinding<ScheduleMissedActionResult>('IgnoreMissedSchedule', () => IgnoreMissedSchedule(localDate)),
-    listDownloadRuns: () => callDownloadsBinding<readonly DownloadRunView[]>('ListDownloadRuns', () => ListDownloadRuns()),
+    listDownloadRuns: () => callDownloadsBinding<readonly DownloadRunView[]>('ListDownloadRuns', () => narrowBinding<readonly DownloadRunView[]>(ListDownloadRuns())),
     listDownloadReadiness: () =>
       callDownloadsBinding('ListDownloadReadiness', () => ListDownloadReadiness()).then(mapDownloadReadinessSnapshot),
   };

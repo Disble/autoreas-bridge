@@ -1,11 +1,10 @@
-import { EventsOn } from '../../../wailsjs/runtime/runtime';
 import type {
   ActivityRecorderEntry,
   ActivityRecorderOrigin,
   ActivityRecorderPayload,
   ActivityRecorderSource,
 } from '../../shared/contracts/activity-recorder.types';
-import { createRuntimeSubscription } from '../wails-bindings.helpers';
+import { createRuntimeSubscription, onWailsEvent } from '../wails-bindings.helpers';
 import { ACTIVITY_RECORDER_EVENT_NAME, ACTIVITY_RECORDER_SOURCE_STATE } from './activity-recorder-source.constants';
 
 /**
@@ -87,7 +86,7 @@ export function createActivityRecorderSource(): ActivityRecorderSource {
   }
 
   const recorderSubscription = createRuntimeSubscription<ActivityRecorderEntry>((emit) => {
-    return EventsOn(ACTIVITY_RECORDER_EVENT_NAME, (payload: ActivityRecorderPayload) => {
+    return onWailsEvent(ACTIVITY_RECORDER_EVENT_NAME, (payload: ActivityRecorderPayload) => {
       const entry = tryMapActivityRecorderEntry(payload);
       if (entry !== undefined) {
         emit(entry);

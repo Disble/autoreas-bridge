@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"autoreas-bridge/internal/api"
 	sharedlogger "autoreas-bridge/internal/logger"
@@ -89,7 +89,7 @@ func TestAppOnSecondInstanceLaunchOpensExistingWindow(t *testing.T) {
 	app := newTrayLifecycleTestApp(t, manager)
 	app.startup(context.Background())
 
-	app.onSecondInstanceLaunch(options.SecondInstanceData{})
+	app.onSecondInstanceLaunch(application.SecondInstanceData{})
 
 	if app.unminimiseWindowCalls != 1 {
 		t.Fatalf("expected second instance to unminimise the window once, got %d", app.unminimiseWindowCalls)
@@ -107,7 +107,7 @@ func TestAppOnSecondInstanceLaunchIsSafeBeforeStartup(t *testing.T) {
 
 	app := &App{}
 
-	app.onSecondInstanceLaunch(options.SecondInstanceData{})
+	app.onSecondInstanceLaunch(application.SecondInstanceData{})
 }
 
 func TestAppTrayOnExitRequestsQuit(t *testing.T) {

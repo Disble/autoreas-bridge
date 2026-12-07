@@ -39,11 +39,11 @@ func assertBackupCodes(t *testing.T, label string, calls map[string]error, want 
 }
 
 // TestBackupThroughRealStartupWhenTheDatabaseFails drives the production
-// OnStartup: before it the backup bindings are unavailable, after a failed
+// ServiceStartup: before it the backup bindings are unavailable, after a failed
 // database open they are failed_precondition, and in both cases they open no
 // dialog, leave the pending import untouched and frontend reports are recorded.
 func TestBackupThroughRealStartupWhenTheDatabaseFails(t *testing.T) {
-	appOptions, app, _ := productionApp(t, "relative-copy")
+	_, app, _ := productionApp(t, "relative-copy")
 	dialogs := countBackupDialogs(app)
 	pending := &pendingBackupImport{path: "x.zip", bundleChecksum: "sum"}
 	app.pendingBackupImport = pending
@@ -51,7 +51,7 @@ func TestBackupThroughRealStartupWhenTheDatabaseFails(t *testing.T) {
 	if err := app.ReportFrontendError(FrontendErrorReport{Kind: "error", Message: "early"}); err != nil {
 		t.Errorf("ReportFrontendError before startup = %v", err)
 	}
-	appOptions.OnStartup(context.Background())
+	startService(t, app)
 	assertBackupCodes(t, "after the database failed", callBackupBindings(app), apperr.CodeFailedPrecondition)
 	if *dialogs != 0 || app.pendingBackupImport != pending {
 		t.Errorf("dialogs = %d, pending changed = %v", *dialogs, app.pendingBackupImport != pending)
@@ -64,10 +64,10 @@ func TestBackupThroughRealStartupWhenTheDatabaseFails(t *testing.T) {
 // TestBackupStaysReadyWhenTheHTTPServerFails asserts a failed HTTP bind fails
 // the api module but leaves backup and the SQLite status answering.
 func TestBackupStaysReadyWhenTheHTTPServerFails(t *testing.T) {
-	appOptions, app, _ := productionApp(t, t.TempDir())
+	_, app, _ := productionApp(t, t.TempDir())
 	countBackupDialogs(app)
 	app.newHTTPServer = func(api.Config) api.Server { return &stubAppHTTPServer{startErr: errors.New("port taken")} }
-	appOptions.OnStartup(context.Background())
+	startService(t, app)
 	if status, _ := app.moduleSet().registry.Status(moduleAPI); status.State != "failed" {
 		t.Fatalf("api = %+v, want failed", status)
 	}
@@ -82,10 +82,10 @@ func TestBackupStaysReadyWhenTheHTTPServerFails(t *testing.T) {
 // TestBackupFailsWhenTheTrayFails asserts a tray failure, which stops startup
 // before the database opens, leaves backup failed without opening a dialog.
 func TestBackupFailsWhenTheTrayFails(t *testing.T) {
-	appOptions, app, _ := productionApp(t, t.TempDir())
+	_, app, _ := productionApp(t, t.TempDir())
 	app.newTrayManager = func() tray.Manager { return &tray.MockTrayManager{StartErr: errors.New("no tray")} }
 	dialogs := countBackupDialogs(app)
-	appOptions.OnStartup(context.Background())
+	startService(t, app)
 	assertBackupCodes(t, "after the tray failed", callBackupBindings(app), apperr.CodeFailedPrecondition)
 	if *dialogs != 0 {
 		t.Errorf("dialogs = %d", *dialogs)

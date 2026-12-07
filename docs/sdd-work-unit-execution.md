@@ -40,8 +40,8 @@ single run is cheap. Repeating it is what costs the time.
 | 3 | **Stop before exceeding a file budget** and report the measured remainder. The changed-line metric cannot be lowered after the fact (AGENTS.md → "Sizing a Change"). | Write, then trim |
 | 4 | **One verification pass per frozen candidate.** The writer stages everything and runs the full order once. The orchestrator reads the diff and re-runs one command. A later fix re-runs only the focused test and that package's ditto. | Re-running the whole matrix after every edit |
 | 5 | **Ditto runs `--dry` first, then at most 2 times.** The test command carries `-json -p=4 -timeout 120s` and names only the owning packages. Under cumulative staging, `--exclude-prefix` covers every earlier unit's files. | Open-ended mutation loops, and a mutant hanging for the default 10 minutes |
-| 6 | **Heavy commands run one at a time:** ditto, lint, `wails build`, `go test ./...`, bun builds. This machine hangs under concurrent load, and the gate pins `-p=4` for the same reason (CLAUDE.md #18). Parallelize only agent-side work, such as read-only mapping of the next unit or drafting docs. | Running lint or a build next to ditto |
-| 7 | **A heavy receipt runs only in the unit whose change it can observe.** `wails build` and `render:smoke` go in the desktop-wiring unit and in final verification; other units use `go build ./...`. A benchmark goes in the unit whose document cites it. | `wails build` in a pure-Go unit |
+| 6 | **Heavy commands run one at a time:** ditto, lint, `wails3 build`, `go test ./...`, bun builds. This machine hangs under concurrent load, and the gate pins `-p=4` for the same reason (CLAUDE.md #18). Parallelize only agent-side work, such as read-only mapping of the next unit or drafting docs. | Running lint or a build next to ditto |
+| 7 | **A heavy receipt runs only in the unit whose change it can observe.** `wails3 build` and `render:smoke` go in the desktop-wiring unit and in final verification; other units use `go build ./...`. A benchmark goes in the unit whose document cites it. | `wails3 build` in a pure-Go unit |
 | 8 | **Pure deletions get their own unit.** Removing a superseded path and its tests needs no RED and no ditto, and its deletions stay out of a feature unit's cap. | Hidden deletion lines blowing a feature unit's cap |
 
 ## Verification order
@@ -57,7 +57,7 @@ git diff --shortstat <previous-unit-tree> $(git write-tree)
 ditto staged --dry --exclude-prefix frontend/ --exclude-prefix <earlier-unit paths>
 ditto staged --exclude-prefix frontend/ --exclude-prefix <earlier-unit paths> --threshold 0.80 \
   --test-command "go test -count=1 -json -p=4 -timeout 120s <owning packages>"
-go build ./...   # the desktop-wiring and final units run wails build, then render:smoke, instead
+go build ./...   # the desktop-wiring and final units run wails3 build, then render:smoke, instead
 ```
 
 ## Writer brief checklist

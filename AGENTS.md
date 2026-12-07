@@ -2,7 +2,7 @@
 
 ## Project truth and delivery
 
-- Stack: Go, Wails v2, React/Vite, HeroUI, and SQLite. The intended architecture is hexagonal Ports & Adapters with bounded contexts and an in-memory event bus.
+- Stack: Go, Wails v3, React/Vite, HeroUI, and SQLite. The intended architecture is hexagonal Ports & Adapters with bounded contexts and an in-memory event bus.
 - Bridge exclusively owns anime state. The embedded SQLite database, especially `anime_snapshots`, is the source of truth; no Legacy Desktop synchronization, file watch, parsing, or writing remains.
 - The codebase and current product documentation are the execution contract. `openspec/` is historical evidence, not an active contract. When they disagree, code wins as runtime truth; record the drift before planning a correction.
 - Make incremental changes and verify each meaningful step. Use the real command and artifact at a boundary, not a convenient equivalent or permissive mock.
@@ -72,8 +72,8 @@ how much test coverage it gets. The governing question is which code can break t
 - Use the exact gate command when diagnosing a failure. `golangci-lint run ./...` is not a substitute for the repository lint profiles.
 - The Go size gate is `go run ./tools/checkgofilesize`; frontend `>500` failures are enforced by ESLint and dharness. `tools/checkgofilesize/baseline.yaml` is temporary no-growth debt only and must return to `files: []`.
 - App icons are generated from `build/appicon.png` with `go run ./tools/genicons`; never hand-edit generated `.ico` files.
-- In a fresh worktree, `frontend/node_modules/`, `frontend/dist/`, and `frontend/wailsjs/` are absent because they are ignored. From the worktree root run `bun --cwd="frontend" install --frozen-lockfile` with the Wails CLI available: postinstall creates the ignored `frontend/dist/.keep` embed target when needed, then generates local bindings. Confirm `bun --cwd="frontend" run typecheck` passes and `git diff -- frontend/bun.lock` is empty; never copy generated bindings from a sibling worktree.
-- The frontend generated Wails bindings are untracked. Regenerate them with `bun --cwd="frontend" run generate:bindings` after changing bound Go methods; never edit `frontend/wailsjs/`.
+- In a fresh worktree, `frontend/node_modules/`, `frontend/dist/`, and `frontend/bindings/` are absent because they are ignored. From the worktree root run `bun --cwd="frontend" install --frozen-lockfile` with the `wails3` CLI (v3.1.0) available: postinstall creates the ignored `frontend/dist/.keep` embed target when needed, then generates local bindings. Confirm `bun --cwd="frontend" run typecheck` passes and `git diff -- frontend/bun.lock` is empty; never copy generated bindings from a sibling worktree.
+- The frontend generated Wails bindings are untracked. Regenerate them with `bun --cwd="frontend" run generate:bindings` after changing bound Go methods; never edit `frontend/bindings/`.
 - Run `bun --cwd="frontend" run fallow ...` for frontend static-analysis work. Treat `frontend/.fallowrc.json` as repository truth and do not add remote configuration inheritance.
 - A merge commit runs `pre-merge-commit`, not `pre-commit`; its checks are whole-tree. Do not assume a fast-forward merge runs a hook.
 - A healthy backend startup does not prove a visible frontend. Run `bun --cwd="frontend" run render:smoke` before claiming a production bundle works, when adding a route, or when investigating a blank WebView. HashRouter routes use `/#/...`.
@@ -82,16 +82,16 @@ how much test coverage it gets. The governing question is which code can break t
 
 - Code, identifiers, columns, errors, comments, and cross-service wire fields are English. Spanish is limited to retained byte-compatible storage-codec fields, Spanish runtime data values, and UI copy. English-ify the pre-existing vocabulary a slice owns with additive migrations; do not rename another pending slice's shipped surface.
 - Anime state is keyed by `_id` in `anime_snapshots.snapshot_json`; do not infer state from row order. `activo=false` is not a tombstone.
-- Only `internal/desktop` may import the Wails runtime. The repository root contains `main.go` for embedding and `wails.Run`; do not spread desktop shell code into the root.
-- A Wails binding namespace rename affects its import path, model alias, and `window.go.<package>.App` runtime global. Search and test all three shapes.
+- Only `internal/desktop` may import the Wails runtime. The repository root contains `main.go` for embedding and `desktop.Run`; do not spread desktop shell code into the root.
+- A Wails binding namespace rename affects its Go import path, the generated `frontend/bindings/<go import path>/` module, and the model namespace; there is no `window.go` global. Search and test all three shapes.
 - Keyboard shortcuts are registry entries, never local `onKeyDown` handlers. The global dispatcher is mounted once; scoped shortcuts use the keyboard scope mechanism. Defaults are user-rebindable through the persisted opaque `keyboard.keymap` value; Go does not parse it.
 - Treat a claimed framework requirement as a hypothesis until verified from that framework's source. A code search is only as broad as the identifier shapes it includes.
 
 ## Branches and releases
 
 - `dev` carries development; `main` carries deployments. A release is a merge of `dev` into `main`, then a tag on that `main` commit.
-- The release version is only `wails.json` → `info.productVersion`. A release updates `CHANGELOG.md`, regenerates `build/windows/installer/wails_tools.nsh` through `wails build -nsis`, and ships all three in one commit.
-- CI publishes releases from `vX.Y.Z` tags. A local `wails build` is smoke-test rehearsal, not delivery. Published tags are immutable; corrections are patch releases.
+- The release version is only `build/config.yml` → `info.version`. A release updates `CHANGELOG.md` and `build/config.yml` in one commit; `build/windows/nsis/wails_tools.nsh` is generated from it and ignored.
+- CI publishes releases from `vX.Y.Z` tags. A local `wails3 build` or `wails3 package` is smoke-test rehearsal, not delivery. Published tags are immutable; corrections are patch releases.
 
 ## Maintenance principles
 

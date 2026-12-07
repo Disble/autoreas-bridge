@@ -1,0 +1,72 @@
+version: '3'
+
+includes:
+  common: ../Taskfile.yml
+
+tasks:
+  # `wails3 update build-assets` overwrites everything it owns, including build/linux and the
+  # hand-maintained installer script, so it runs into the gitignored build/.generated directory.
+  # The syso step reads the file properties and manifest from there; only wails_tools.nsh is
+  # copied next to project.nsi, because NSIS resolves `!include` relative to the script. The
+  # version is declared in build/config.yml and never committed a second time.
+  assets:
+    desc: Generates the version-bearing Windows build assets from build/config.yml
+    dir: build
+    run: once
+    cmds:
+      - wails3 update build-assets -name "{{.APP_NAME}}" -binaryname "{{.APP_NAME}}" -config config.yml -dir .generated -silent
+      - wails3 tool cp .generated/windows/nsis/wails_tools.nsh windows/nsis/wails_tools.nsh
+
+  build:
+    desc: Builds the Windows application (production by default, DEV=true for the dev build)
+    deps:
+      - task: common:build:frontend
+        vars:
+          DEV:
+            ref: .DEV
+      - task: assets
+    cmds:
+      - task: generate:syso
+      # The dev build keeps the `-dev` suffix: internal/autostart never registers a `*-dev.exe`
+      # at login, and the dev build never overwrites the production exe the installer packs.
+      - cmd: go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}{{if eq .DEV "true"}}-dev{{end}}.exe"
+      - cmd: powershell -NoProfile -Command "Remove-Item -ErrorAction SilentlyContinue *.syso"
+    vars:
+      # Production mirrors the Wails v3 template flags (`production` tag, no VCS stamp, stripped,
+      # GUI subsystem) and adds the link-time version stamp. Unlike the template there is no
+      # -trimpath: Go then omits -ldflags from the build info, and `go version -m` is the quick
+      # readback of what was stamped (Wails v2 builds did not use -trimpath either). The tray
+      # needs cgo: with it off the no-op tray file is compiled and the installer ships a dead tray.
+      BUILD_FLAGS: '{{if eq .DEV "true"}}{{if .EXTRA_TAGS}}-tags {{.EXTRA_TAGS}} {{end}}-buildvcs=false -gcflags=all="-l"{{else}}-tags production{{if .EXTRA_TAGS}},{{.EXTRA_TAGS}}{{end}} -buildvcs=false -ldflags="-w -s -H windowsgui -X {{.STAMP_PKG}}.bridgeVersion={{.VERSION}}"{{end}}'
+    env:
+      GOOS: windows
+      CGO_ENABLED: "1"
+      GOARCH: '{{.ARCH | default ARCH}}'
+
+  generate:syso:
+    desc: Generates the Windows resource (.syso) holding the icon, manifest and file properties
+    dir: build
+    cmds:
+      - wails3 generate syso -arch {{.ARCH}} -icon windows/icon.ico -manifest .generated/windows/wails.exe.manifest -info .generated/windows/info.json -out ../wails_windows_{{.ARCH}}.syso
+    vars:
+      ARCH: '{{.ARCH | default ARCH}}'
+
+  package:
+    desc: Creates the NSIS installer (build/bin/autoreas-bridge-amd64-installer.exe)
+    deps:
+      - task: build
+    dir: build/windows/nsis
+    preconditions:
+      - sh: makensis -VERSION
+        msg: "makensis is not on PATH (scoop install nsis, or choco install nsis)"
+    cmds:
+      # The WebView2 bootstrapper the installer embeds is downloaded on demand (gitignored).
+      - wails3 generate webview2bootstrapper -dir "{{.ROOT_DIR}}/build/windows/nsis"
+      - makensis -DARG_WAILS_{{.ARG_FLAG}}_BINARY="{{.ROOT_DIR}}\{{.BIN_DIR | fromSlash}}\{{.APP_NAME}}.exe" project.nsi
+    vars:
+      ARCH: '{{.ARCH | default ARCH}}'
+      ARG_FLAG: '{{if eq .ARCH "amd64"}}AMD64{{else}}ARM64{{end}}'
+
+  run:
+    cmds:
+      - '{{.BIN_DIR}}/{{.APP_NAME}}{{if eq .DEV "true"}}-dev{{end}}.exe'

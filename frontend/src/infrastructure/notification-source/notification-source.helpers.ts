@@ -1,4 +1,3 @@
-import { EventsOn } from '../../../wailsjs/runtime/runtime';
 import type { Notification } from '../../shared/contracts/notification.types';
 import {
   NOTIFICATION_ARCHIVED_EVENT_NAME,
@@ -7,7 +6,7 @@ import {
   NOTIFICATION_SOURCE_STATE,
 } from './notification-source.constants';
 import type { NotificationPushSource } from '../../shared/contracts/notification-push.types';
-import { createRuntimeSubscription } from '../wails-bindings.helpers';
+import { createRuntimeSubscription, onWailsEvent } from '../wails-bindings.helpers';
 
 /**
  * Creates the singleton runtime-backed notification source. Browser contexts
@@ -19,7 +18,7 @@ export function createNotificationSource(): NotificationPushSource {
   }
 
   const notificationSubscription = createRuntimeSubscription<Notification>((emit) => {
-    return EventsOn(NOTIFICATION_EVENT_NAME, (payload: unknown) => {
+    return onWailsEvent(NOTIFICATION_EVENT_NAME, (payload: unknown) => {
       if (payload !== undefined) {
         emit(payload as Notification);
       }
@@ -27,7 +26,7 @@ export function createNotificationSource(): NotificationPushSource {
   });
 
   const archivedSubscription = createRuntimeSubscription<readonly number[]>((emit) => {
-    return EventsOn(NOTIFICATION_ARCHIVED_EVENT_NAME, (payload: unknown) => {
+    return onWailsEvent(NOTIFICATION_ARCHIVED_EVENT_NAME, (payload: unknown) => {
       if (Array.isArray(payload)) {
         emit(payload as readonly number[]);
       }
@@ -41,7 +40,7 @@ export function createNotificationSource(): NotificationPushSource {
   // boundary drops what it cannot use instead of moving the user somewhere
   // nobody asked for.
   const navigateSubscription = createRuntimeSubscription<string>((emit) => {
-    return EventsOn(NOTIFICATION_NAVIGATE_EVENT_NAME, (payload: unknown) => {
+    return onWailsEvent(NOTIFICATION_NAVIGATE_EVENT_NAME, (payload: unknown) => {
       if (typeof payload === 'string' && payload !== '') {
         emit(payload);
       }

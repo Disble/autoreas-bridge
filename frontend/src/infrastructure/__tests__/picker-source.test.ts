@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useIsolatedWailsRuntime } from './bridge-runtime-source.test-support';
+import { codedBindingFailure, installWailsHost } from '../../test/wails-host.test-support';
 
 /**
  * Calls one picker method with a fixed title.
@@ -24,8 +25,8 @@ describe('picker-source', () => {
     const call = vi.fn()
       .mockResolvedValueOnce('F:/Chosen')
       .mockResolvedValueOnce('')
-      .mockRejectedValueOnce(new Error('{"code":"internal","message":"open dialog: crashed"}'));
-    window.go = { desktop: { App: { [binding]: call } } } as never;
+      .mockRejectedValueOnce(codedBindingFailure('internal', 'open dialog: crashed'));
+    installWailsHost({ [binding]: call });
 
     await expect(callPicker(method)).resolves.toBe('F:/Chosen');
     expect(call).toHaveBeenCalledExactlyOnceWith('Choose');
