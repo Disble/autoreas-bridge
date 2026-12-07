@@ -17,7 +17,7 @@ func TestIsRegistrableExecutableRejectsThrowawayBuilds(t *testing.T) {
 		{name: "go test binary without extension", path: "/tmp/go-build123/b001/autoreas-bridge.test"},
 		{name: "go-build segment outside temp", path: `D:\cache\go-build999\b001\autoreas-bridge.exe`},
 		{name: "any temp directory binary", path: filepath.Join(os.TempDir(), "autoreas-bridge.exe")},
-		{name: "wails dev build", path: `D:\dev\autoreas-bridge\build\bin\autoreas-bridge-dev.exe`},
+		{name: "wails3 dev build", path: `D:\dev\autoreas-bridge\build\bin\autoreas-bridge-dev.exe`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

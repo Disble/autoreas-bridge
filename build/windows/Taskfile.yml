@@ -27,7 +27,9 @@ tasks:
       - task: assets
     cmds:
       - task: generate:syso
-      - cmd: go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}.exe"
+      # The dev build keeps the `-dev` suffix: internal/autostart never registers a `*-dev.exe`
+      # at login, and the dev build never overwrites the production exe the installer packs.
+      - cmd: go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}{{if eq .DEV "true"}}-dev{{end}}.exe"
       - cmd: powershell -NoProfile -Command "Remove-Item -ErrorAction SilentlyContinue *.syso"
     vars:
       # Production mirrors the Wails v3 template flags (`production` tag, no VCS stamp, stripped,
@@ -67,4 +69,4 @@ tasks:
 
   run:
     cmds:
-      - '{{.BIN_DIR}}/{{.APP_NAME}}.exe'
+      - '{{.BIN_DIR}}/{{.APP_NAME}}{{if eq .DEV "true"}}-dev{{end}}.exe'
