@@ -10,7 +10,7 @@ import (
 // released) Bridge binary rather than a throwaway build.
 //
 // This guard exists because registration is runtime behavior: every test that
-// drives App.startup, and every `wails dev` session, would otherwise write its
+// drives App.startup, and every `wails3 dev` session, would otherwise write its
 // own short-lived binary path into the user's HKCU Run value and silently break
 // login launch once that binary is deleted. A `go test ./...` run was observed
 // leaving `%TEMP%\go-build.../b001\autoreas-bridge.test.exe` registered.

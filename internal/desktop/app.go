@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"autoreas-bridge/internal/activity"
 	"autoreas-bridge/internal/anime"
@@ -36,7 +36,7 @@ import (
 
 // App struct
 type App struct {
-	ctx                        context.Context // NOSONAR godre:S8242 -- Wails hands this to OnStartup, and the bindings and tray callbacks that need it have fixed signatures with no ctx to pass in.
+	ctx                        context.Context // NOSONAR godre:S8242 -- Wails hands this to ServiceStartup, and the bindings and tray callbacks that need it have fixed signatures with no ctx to pass in.
 	bridgeDB                   *sql.DB
 	bridgeDBCloser             interface{ Close() error }
 	dbStall                    *stallEvidence // held-connection evidence; nil until configureStallEvidence
@@ -442,7 +442,7 @@ func (a *App) openMainWindow() {
 // onSecondInstanceLaunch surfaces the running window when another launch is
 // attempted. It runs on the first, surviving instance; the second process
 // exits before startup, so the app never opens a duplicate window or tray icon.
-func (a *App) onSecondInstanceLaunch(options.SecondInstanceData) {
+func (a *App) onSecondInstanceLaunch(application.SecondInstanceData) {
 	a.openMainWindow()
 }
 

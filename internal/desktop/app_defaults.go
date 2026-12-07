@@ -26,19 +26,7 @@ import (
 	bridgeSync "autoreas-bridge/internal/sync"
 	"autoreas-bridge/internal/tracerbullet"
 	"autoreas-bridge/internal/tray"
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
-
-// defaultObservabilityEmit forwards an observability event to the Wails runtime.
-func defaultObservabilityEmit(ctx context.Context, eventName string, optionalData ...any) {
-	// This compares against the background context, it does not create one. A Wails
-	// runtime emit needs the context Wails handed to OnStartup; a bare background or
-	// TODO context is the signal to stay quiet.
-	if ctx == nil || ctx == context.Background() || ctx == context.TODO() { // NOSONAR godre:S8239
-		return
-	}
-	wruntime.EventsEmit(ctx, eventName, optionalData...)
-}
 
 // defaultNotifier builds the default notification dispatcher and adapters.
 func defaultNotifier(emit func(ctx context.Context, eventName string, optionalData ...any), loggers ...sharedlogger.Logger) notification.Notifier {
@@ -202,58 +190,40 @@ func (a *App) ensureRuntimeFunctions() {
 		a.emitFn = defaultObservabilityEmit
 	}
 	if a.hideWindow == nil {
-		a.hideWindow = wruntime.WindowHide
+		a.hideWindow = hideMainWindow
 	}
 	if a.showWindow == nil {
-		a.showWindow = wruntime.WindowShow
+		a.showWindow = showMainWindow
 	}
 	if a.unminimiseWindow == nil {
-		a.unminimiseWindow = wruntime.WindowUnminimise
+		a.unminimiseWindow = unminimiseMainWindow
 	}
 	if a.quitApp == nil {
-		a.quitApp = wruntime.Quit
+		a.quitApp = quitWails
 	}
 	if a.openURL == nil {
-		a.openURL = wruntime.BrowserOpenURL
+		a.openURL = openInBrowser
 	}
 	if a.copyText == nil {
-		a.copyText = wruntime.ClipboardSetText
+		a.copyText = copyToClipboard
 	}
 	if a.openFolder == nil {
 		a.openFolder = openFolderInFileManager
 	}
 	if a.pickFolder == nil {
-		a.pickFolder = func(ctx context.Context, title string) (string, error) {
-			return wruntime.OpenDirectoryDialog(ctx, wruntime.OpenDialogOptions{Title: title})
-		}
+		a.pickFolder = pickFolderDialog
 	}
 	if a.pickFile == nil {
-		a.pickFile = func(ctx context.Context, title string) (string, error) {
-			return wruntime.OpenFileDialog(ctx, wruntime.OpenDialogOptions{
-				Title:   title,
-				Filters: []wruntime.FileFilter{{DisplayName: "Images (*.jpg;*.jpeg;*.png;*.webp;*.gif)", Pattern: "*.jpg;*.jpeg;*.png;*.webp;*.gif"}},
-			})
-		}
+		a.pickFile = pickImageDialog
 	}
 	if a.saveFile == nil {
-		a.saveFile = func(ctx context.Context, title, defaultFilename string) (string, error) {
-			return wruntime.SaveFileDialog(ctx, wruntime.SaveDialogOptions{
-				Title:           title,
-				DefaultFilename: defaultFilename,
-				Filters:         []wruntime.FileFilter{{DisplayName: "Backup bundle (*.zip)", Pattern: "*.zip"}},
-			})
-		}
+		a.saveFile = saveBundleDialog
 	}
 	if a.pickBundle == nil {
 		// a.pickFile is hard-wired to an image filter for the anime cover
 		// picker; widening it would change that unrelated dialog, so import
 		// gets its own seam with a Backup bundle (*.zip) filter instead.
-		a.pickBundle = func(ctx context.Context, title string) (string, error) {
-			return wruntime.OpenFileDialog(ctx, wruntime.OpenDialogOptions{
-				Title:   title,
-				Filters: []wruntime.FileFilter{{DisplayName: "Backup bundle (*.zip)", Pattern: "*.zip"}},
-			})
-		}
+		a.pickBundle = pickBundleDialog
 	}
 	if a.resolveBridgeDBPath == nil {
 		a.resolveBridgeDBPath = bridgeSync.ResolveExistingBridgeDBPath

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// devApp returns an App whose environment says it runs under `wails dev` against the given URL,
+// devApp returns an App whose environment says it runs under `wails3 dev` against the given URL,
 // with retryDelay between asset retries.
 func devApp(frontendDevServerURL string, retryDelay time.Duration) *App {
 	app := NewApp()
@@ -39,14 +39,14 @@ func flakyHandler(failures int, calls *int) http.Handler {
 
 // TestDevAssetServerRetriesAnUnreachableViteUntilItAnswers pins the fix for the dev window that
 // never loads: while the Vite dev server refuses connections, Wails' proxy answers 502 and the
-// window keeps a broken module graph for good. Under `wails dev` the asset server retries the
+// window keeps a broken module graph for good. Under `wails3 dev` the asset server retries the
 // request until Vite answers, so the window receives the module instead of the 502.
 func TestDevAssetServerRetriesAnUnreachableViteUntilItAnswers(t *testing.T) {
 	t.Parallel()
 
-	middleware := buildAppOptions(devApp("http://localhost:5173/", time.Millisecond), embed.FS{}).AssetServer.Middleware
+	middleware := buildAppOptions(devApp("http://localhost:5173/", time.Millisecond), embed.FS{}).App.Assets.Middleware
 	if middleware == nil {
-		t.Fatal("expected wails dev to install the asset retry middleware")
+		t.Fatal("expected wails3 dev to install the asset retry middleware")
 	}
 	calls := 0
 	rec := httptest.NewRecorder()
@@ -58,11 +58,11 @@ func TestDevAssetServerRetriesAnUnreachableViteUntilItAnswers(t *testing.T) {
 	}
 }
 
-// TestDevAssetRetryDefaultsTo40AttemptsSpaced250Milliseconds pins the values the retry falls back
+// TestDevAssetRetryDefaultsTo4AttemptsSpaced250Milliseconds pins the values the retry falls back
 // to: devAssetRetryDelayOr maps an unset or negative delay to 250 ms and keeps a positive one, and
-// the retry makes 40 attempts. TestDevAssetServerWaitsTheDefaultDelayWhenTheAppSetsNone proves the
+// the retry makes 4 attempts. TestDevAssetServerWaitsTheDefaultDelayWhenTheAppSetsNone proves the
 // asset server applies that fallback.
-func TestDevAssetRetryDefaultsTo40AttemptsSpaced250Milliseconds(t *testing.T) {
+func TestDevAssetRetryDefaultsTo4AttemptsSpaced250Milliseconds(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct{ set, want time.Duration }{
@@ -72,8 +72,8 @@ func TestDevAssetRetryDefaultsTo40AttemptsSpaced250Milliseconds(t *testing.T) {
 			t.Errorf("devAssetRetryDelayOr(%s) = %s, want %s", tc.set, got, tc.want)
 		}
 	}
-	if devAssetRetryAttempts != 40 {
-		t.Errorf("devAssetRetryAttempts = %d, want 40", devAssetRetryAttempts)
+	if devAssetRetryAttempts != 4 {
+		t.Errorf("devAssetRetryAttempts = %d, want 4", devAssetRetryAttempts)
 	}
 }
 
@@ -83,7 +83,7 @@ func TestDevAssetRetryDefaultsTo40AttemptsSpaced250Milliseconds(t *testing.T) {
 func TestDevAssetServerWaitsTheDefaultDelayWhenTheAppSetsNone(t *testing.T) {
 	t.Parallel()
 
-	middleware := buildAppOptions(devApp("http://localhost:5173/", 0), embed.FS{}).AssetServer.Middleware
+	middleware := buildAppOptions(devApp("http://localhost:5173/", 0), embed.FS{}).App.Assets.Middleware
 	calls := 0
 	rec := httptest.NewRecorder()
 	start := time.Now()
@@ -100,8 +100,8 @@ func TestDevAssetServerWaitsTheDefaultDelayWhenTheAppSetsNone(t *testing.T) {
 func TestProductionAssetServerInstallsNoRetry(t *testing.T) {
 	t.Parallel()
 
-	if middleware := buildAppOptions(devApp("", time.Millisecond), embed.FS{}).AssetServer.Middleware; middleware != nil {
-		t.Fatal("expected no asset middleware outside wails dev")
+	if middleware := buildAppOptions(devApp("", time.Millisecond), embed.FS{}).App.Assets.Middleware; middleware != nil {
+		t.Fatal("expected no asset middleware outside wails3 dev")
 	}
 }
 
