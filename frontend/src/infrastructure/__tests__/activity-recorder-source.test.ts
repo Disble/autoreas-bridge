@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActivityRecorderPayload } from '../../shared/contracts/activity-recorder.types';
+import { installWailsEvents, resetWailsHost } from '../../test/wails-host.test-support';
 
 /**
  * A complete Go RecorderEntry payload, the shape Wails emits on `activity.recorder`.
@@ -34,11 +35,9 @@ function goRecorderRow(overrides: Partial<ActivityRecorderPayload>): ActivityRec
  */
 function attachRuntime(off: () => void): Map<string, (payload: unknown) => void> {
   const handlers = new Map<string, (payload: unknown) => void>();
-  Reflect.set(window, 'runtime', {
-    EventsOnMultiple: (name: string, callback: (payload: unknown) => void) => {
-      handlers.set(name, callback);
-      return off;
-    },
+  installWailsEvents((name, callback) => {
+    handlers.set(name, callback);
+    return off;
   });
   return handlers;
 }
@@ -47,14 +46,12 @@ describe('activity-recorder-source', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   it('maps a Go recorder row onto the recorder contract, nil status and duration as undefined', async () => {

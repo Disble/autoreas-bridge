@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { codedBindingFailure, installWailsHost, resetWailsHost } from '../../../test/wails-host.test-support';
 
 /** The season source's two download commands, each called the way the Daily Board calls it. */
 const DOWNLOAD_COMMANDS = [
@@ -15,7 +16,7 @@ const DOWNLOAD_COMMANDS = [
 ] as const;
 
 /**
- * Imports a fresh season source, so it reads the `window.go` the test set.
+ * Imports a fresh season source, so it reads the bindings the test installed.
  * @returns The source.
  */
 async function loadSource() {
@@ -26,30 +27,30 @@ async function loadSource() {
 describe('season source download commands', () => {
   beforeEach(() => {
     vi.resetModules();
-    Reflect.deleteProperty(window, 'go');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
+    resetWailsHost();
   });
 
   it.each(DOWNLOAD_COMMANDS)('$binding resolves once the Go binding started the run', async ({ binding, run, args }) => {
     const call = vi.fn().mockResolvedValue(undefined);
-    Reflect.set(window, 'go', { desktop: { App: { [binding]: call } } });
+    installWailsHost({ [binding]: call });
 
     await expect(run(await loadSource())).resolves.toBeUndefined();
     expect(call).toHaveBeenCalledWith(...args);
   });
 
   it.each(DOWNLOAD_COMMANDS)('$binding rejects with the refusal the Go binding answered', async ({ binding, run }) => {
-    const refusal = new Error('{"code":"internal","message":"a download run is already in progress"}');
-    Reflect.set(window, 'go', { desktop: { App: { [binding]: vi.fn().mockRejectedValue(refusal) } } });
+    const refusal = codedBindingFailure('internal', 'a download run is already in progress');
+    installWailsHost({ [binding]: vi.fn().mockRejectedValue(refusal) });
 
     await expect(run(await loadSource())).rejects.toMatchObject({ code: 'internal', message: 'a download run is already in progress' });
   });
 
-  it.each(DOWNLOAD_COMMANDS)('$binding rejects as unavailable when the binding never appears', async ({ run }) => {
+  it.each(DOWNLOAD_COMMANDS)('$binding rejects as unavailable when the Wails host never appears', async ({ run }) => {
     vi.useFakeTimers();
     const answer = run(await loadSource());
     const assertion = expect(answer).rejects.toMatchObject({ code: 'unavailable' });

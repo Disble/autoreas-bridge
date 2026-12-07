@@ -1,4 +1,4 @@
-import { ConfirmBackupImport, ExportBackup, GetSQLiteStatus, PreviewBackupImport } from '../../../wailsjs/go/desktop/App';
+import { ConfirmBackupImport, ExportBackup, GetSQLiteStatus, PreviewBackupImport } from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { BACKUP_SOURCE_STATE } from './backup-source.constants';
 import type { BackupSource } from '../../shared/contracts/backup.types';
@@ -22,24 +22,22 @@ function createBackupSource(): BackupSource {
   BACKUP_SOURCE_STATE.sharedSource = {
     getSQLiteStatus() {
       return withBridgeErrors(
-        invokeGoBinding('GetSQLiteStatus', GetSQLiteStatus, () =>
+        invokeGoBinding(GetSQLiteStatus, () =>
           Promise.reject(createBridgeError('unavailable', 'the GetSQLiteStatus binding is not attached')),
         ),
       );
     },
     exportBackup() {
-      return withBridgeErrors(invokeGoBinding('ExportBackup', ExportBackup, () => Promise.reject(new Error('Backup runtime unavailable'))));
+      return withBridgeErrors(invokeGoBinding(ExportBackup, () => Promise.reject(new Error('Backup runtime unavailable'))));
     },
     previewBackupImport() {
       return withBridgeErrors(
-        invokeGoBinding('PreviewBackupImport', PreviewBackupImport, () => Promise.reject(new Error('Backup runtime unavailable'))),
+        invokeGoBinding(PreviewBackupImport, () => Promise.reject(new Error('Backup runtime unavailable'))),
       );
     },
     confirmBackupImport(bundleChecksum) {
       return withBridgeErrors(
-        invokeGoBinding(
-          'ConfirmBackupImport',
-          () => ConfirmBackupImport(bundleChecksum),
+        invokeGoBinding(() => ConfirmBackupImport(bundleChecksum),
           () => Promise.reject(new Error('Backup runtime unavailable')),
         ),
       );

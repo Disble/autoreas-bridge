@@ -26,8 +26,8 @@ Go binding (App method) -> modules.<Context>.Use -> domain service
 1. A binding reaches its services only through its module handle's `Use`. It returns `(T, error)` and
    never answers `[]`, `""`, `"ok"` or a zero value because its module is not ready.
 2. Failures are codes; outcomes (`applied`, `no_op`, `conflict`) are successful results, never errors.
-3. Outside `shared/query/**` and `infrastructure/**`: no `infrastructure/**` or `wailsjs/**` import, no
-   `window.go`, no `@tanstack/react-query`, no `EventsOn` or `subscribe<Name>(...)`.
+3. Outside `shared/query/**` and `infrastructure/**`: no `infrastructure/**` or `bindings/**` import, no
+   `window._wails`, no `@tanstack/react-query`, no `Events.On` or `subscribe<Name>(...)`.
 4. No `useEffect` + `useState` fetch for backend data: use `useBridgeQuery` / `useBridgeMutation`.
 5. Hooks call `toAsyncView`; `.tsx` files only render `view.kind`.
 6. Never add a baseline entry to silence a new violation. A moved or renamed file is new code.
@@ -88,7 +88,7 @@ Then:
   with the reason, ready → the value; assert with `apperr.CodeOf(err)`. Model:
   `TestUseFollowsTheModuleState` in `internal/modules/handle_test.go`.
 - `go run ./tools/checkarchitecture` (rules `binding-uses-handle`, `binding-signature`).
-- `bun --cwd="frontend" run generate:bindings` (never edit `frontend/wailsjs/`).
+- `bun --cwd="frontend" run generate:bindings` (runs `wails3 generate bindings`; never edit `frontend/bindings/`).
 
 ## Recipe 2 — show backend data on a screen
 
@@ -164,7 +164,7 @@ export const BRIDGE_INVALIDATIONS = createInvalidationRegistry([
 ```
 
 `event` is the Wails event name Go emits from a `register*RuntimeEventBridge` function
-(`internal/desktop/app_startup_runtime.go`, e.g. `anime.changed`). Never call `EventsOn` or a source's
+(`internal/desktop/app_startup_runtime.go`, e.g. `anime.changed`). Never call `Events.On` or a source's
 `subscribe<Name>` from a feature or a shared store. When you migrate one, delete its baseline entry.
 
 `frontend/async-state-exceptions.json` lists the few subscriptions that stay: UI projections a registry
@@ -207,8 +207,8 @@ Frontend: ESLint `async-state/*` (editor, `check:staged`) and `bun --cwd="fronte
 
 | Rule in the message | Fix |
 |---|---|
-| `no-infrastructure-import` | Read and write through `useBridgeQuery` / `useBridgeMutation`; only `shared/query` and `infrastructure` import adapters or `wailsjs/**` |
-| `no-window-go` | Call the binding from an `infrastructure/**` source (recipe 2) |
+| `no-infrastructure-import` | Read and write through `useBridgeQuery` / `useBridgeMutation`; only `shared/query` and `infrastructure` import adapters or `bindings/**` |
+| `no-window-go` | Call the binding from an `infrastructure/**` source (recipe 2); ask `hasWailsHost()` for the host, never read `window._wails` |
 | `react-query-in-shared-query` | Use the `shared/query` helpers; tests use `createBridgeQueryTestWrapper` |
 | `zustand-vanilla-allow-list` | Server state is a query; the allow-list (`ZUSTAND_VANILLA_ALLOW_LIST`, `frontend/scripts/async-state-gates.helpers.mjs`) is closed |
 | `no-runtime-subscription` | Recipe 3 |

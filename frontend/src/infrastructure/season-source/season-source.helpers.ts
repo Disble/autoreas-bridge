@@ -29,8 +29,7 @@ import {
   SetSeasonSlots,
   SkipSeasonGrading,
   TriggerSeasonDownloads,
-} from '../../../wailsjs/go/desktop/App';
-import { EventsOn } from '../../../wailsjs/runtime/runtime';
+} from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import {
   SEASON_COMMAND_OK,
   SEASON_MATCHING_FINISHED_EVENT_NAME,
@@ -64,7 +63,7 @@ import type {
 import { openInDefaultBrowser } from '../../shared/helpers/url.helpers';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
-import { createRuntimeSubscription, invokeGoBinding } from '../wails-bindings.helpers';
+import { createRuntimeSubscription, invokeGoBinding, narrowBinding, onWailsEvent } from '../wails-bindings.helpers';
 
 /**
  * Calls a season command binding, which returns only an error since the season
@@ -74,9 +73,7 @@ import { createRuntimeSubscription, invokeGoBinding } from '../wails-bindings.he
  * the binding never attaches.
  */
 function invokeSeasonCommand(bindingName: string, invoke: () => Promise<void>): Promise<string> {
-  return invokeGoBinding(
-    bindingName,
-    () => withBridgeErrors(invoke()).then(() => SEASON_COMMAND_OK, (error: Error) => error.message),
+  return invokeGoBinding(() => withBridgeErrors(invoke()).then(() => SEASON_COMMAND_OK, (error: Error) => error.message),
     () => SEASON_RUNTIME_UNAVAILABLE,
   );
 }
@@ -85,13 +82,13 @@ function invokeSeasonCommand(bindingName: string, invoke: () => Promise<void>): 
  * Calls a season binding for a query or a mutation: its rejection becomes a
  * `BridgeError`, and a binding that never attaches rejects as `unavailable`, so
  * the caller reports loading or failure instead of an empty answer or an "ok".
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 function callSeasonQuery<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 
@@ -156,15 +153,15 @@ export function createSeasonSource(): SeasonSource & SeasonQuerySource {
   }
 
   const matchingStartedSubscription = createRuntimeSubscription<SeasonMatchingStartedNotice>((emit) => {
-    return EventsOn(SEASON_MATCHING_STARTED_EVENT_NAME, (wire: SeasonMatchingStartedWire) => emit(mapSeasonMatchingStartedNotice(wire)));
+    return onWailsEvent(SEASON_MATCHING_STARTED_EVENT_NAME, (wire: SeasonMatchingStartedWire) => emit(mapSeasonMatchingStartedNotice(wire)));
   });
 
   const matchingProgressSubscription = createRuntimeSubscription<SeasonMatchingProgressNotice>((emit) => {
-    return EventsOn(SEASON_MATCHING_PROGRESS_EVENT_NAME, (wire: SeasonMatchingProgressWire) => emit(mapSeasonMatchingProgressNotice(wire)));
+    return onWailsEvent(SEASON_MATCHING_PROGRESS_EVENT_NAME, (wire: SeasonMatchingProgressWire) => emit(mapSeasonMatchingProgressNotice(wire)));
   });
 
   const matchingFinishedSubscription = createRuntimeSubscription<SeasonMatchingFinishedNotice>((emit) => {
-    return EventsOn(SEASON_MATCHING_FINISHED_EVENT_NAME, (wire: SeasonMatchingFinishedWire) => emit(mapSeasonMatchingFinishedNotice(wire)));
+    return onWailsEvent(SEASON_MATCHING_FINISHED_EVENT_NAME, (wire: SeasonMatchingFinishedWire) => emit(mapSeasonMatchingFinishedNotice(wire)));
   });
 
   SEASON_SOURCE_STATE.sharedSource = {
@@ -184,19 +181,19 @@ export function createSeasonSource(): SeasonSource & SeasonQuerySource {
       return invokeSeasonCommand('SetSeasonAnimeMetadata', () => SetSeasonAnimeMetadata(rowId, metadataJSON));
     },
     readSeason() {
-      return callSeasonQuery<SeasonSnapshot | null>('GetSeason', GetSeason);
+      return callSeasonQuery<SeasonSnapshot | null>('GetSeason', () => narrowBinding<SeasonSnapshot | null>(GetSeason()));
     },
     readSeasonAnimes() {
-      return callSeasonQuery<readonly SeasonAnimeRow[]>('GetSeasonAnimes', GetSeasonAnimes);
+      return callSeasonQuery<readonly SeasonAnimeRow[]>('GetSeasonAnimes', () => narrowBinding<readonly SeasonAnimeRow[]>(GetSeasonAnimes()));
     },
     readSeasons() {
-      return callSeasonQuery<readonly SeasonSnapshot[]>('ListSeasons', ListSeasons);
+      return callSeasonQuery<readonly SeasonSnapshot[]>('ListSeasons', () => narrowBinding<readonly SeasonSnapshot[]>(ListSeasons()));
     },
     readPastSeason(seasonId: string) {
-      return callSeasonQuery<SeasonSnapshot | null>('GetPastSeason', () => GetPastSeason(seasonId));
+      return callSeasonQuery<SeasonSnapshot | null>('GetPastSeason', () => narrowBinding<SeasonSnapshot | null>(GetPastSeason(seasonId)));
     },
     readPastSeasonAnimes(seasonId: string) {
-      return callSeasonQuery<readonly SeasonAnimeRow[]>('GetPastSeasonAnimes', () => GetPastSeasonAnimes(seasonId));
+      return callSeasonQuery<readonly SeasonAnimeRow[]>('GetPastSeasonAnimes', () => narrowBinding<readonly SeasonAnimeRow[]>(GetPastSeasonAnimes(seasonId)));
     },
     reconcileIntake(rawText: string) {
       return invokeSeasonCommand('ReconcileSeasonIntake', () => ReconcileSeasonIntake(rawText));
@@ -239,7 +236,7 @@ export function createSeasonSource(): SeasonSource & SeasonQuerySource {
       folders: Readonly<Record<string, string>>,
       metadata: Readonly<Record<string, SeasonCreateMetadata>>,
     ) {
-      return invokeSeasonCommand('CreateSeasonAnimes', () => CreateSeasonAnimes([...rowIds], { ...folders }, { ...metadata }));
+      return invokeSeasonCommand('CreateSeasonAnimes', () => CreateSeasonAnimes([...rowIds], { ...folders }, { ...metadata } as Parameters<typeof CreateSeasonAnimes>[2]));
     },
     saveOrderingDraft(draftJson: string) {
       return invokeSeasonCommand('SaveSeasonOrderingDraft', () => SaveSeasonOrderingDraft(draftJson));
@@ -267,21 +264,21 @@ export function createSeasonSource(): SeasonSource & SeasonQuerySource {
     },
     fetchOrderingBoard() {
       return withBridgeErrors(
-        invokeGoBinding('GetSeasonOrderingBoard', GetSeasonOrderingBoard, () =>
+        invokeGoBinding(GetSeasonOrderingBoard, () =>
           Promise.reject(createBridgeError('unavailable', 'the GetSeasonOrderingBoard binding is not attached')),
         ),
       );
     },
     fetchSeasonOrderingSnapshot(seasonId: string) {
       return withBridgeErrors<SeasonOrderingSnapshot>(
-        invokeGoBinding('GetSeasonOrderingSnapshot', () => GetSeasonOrderingSnapshot(seasonId), () =>
+        invokeGoBinding(() => narrowBinding<SeasonOrderingSnapshot>(GetSeasonOrderingSnapshot(seasonId)), () =>
           Promise.reject(createBridgeError('unavailable', 'the GetSeasonOrderingSnapshot binding is not attached')),
         ),
       );
     },
     fetchProviderSearch(query: string) {
       return withBridgeErrors<SeasonProviderSearchResult>(
-        invokeGoBinding('SearchSeasonProviders', () => SearchSeasonProviders(query), () =>
+        invokeGoBinding(() => SearchSeasonProviders(query), () =>
           Promise.reject(createBridgeError('unavailable', 'the SearchSeasonProviders binding is not attached')),
         ),
       );

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { activityread, contracts, desktop } from '../../../../wailsjs/go/models';
+import * as activityread from '../../../../bindings/autoreas-bridge/internal/observability/activityread/models';
+import * as contracts from '../../../../bindings/autoreas-bridge/internal/api/contracts/models';
+import * as desktop from '../../../../bindings/autoreas-bridge/internal/desktop/models';
 import {
   mapActivityChangeContext,
   mapActivityIncidentResult,

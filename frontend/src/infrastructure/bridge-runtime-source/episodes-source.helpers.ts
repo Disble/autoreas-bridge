@@ -1,20 +1,20 @@
-import { AdjustWatchedEpisodes, GetEpisodeDayCounts, GetEpisodeSchedule, RepeatAnime, RestoreAnime, SetAnimeState } from '../../../wailsjs/go/desktop/App';
+import { AdjustWatchedEpisodes, GetEpisodeDayCounts, GetEpisodeSchedule, RepeatAnime, RestoreAnime, SetAnimeState } from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import type { EpisodeCommandsSource, EpisodeDayCount, EpisodeScheduleItem, EpisodesSource } from '../../shared/contracts/episodes.types';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
-import { invokeGoBinding } from '../wails-bindings.helpers';
+import { invokeGoBinding, narrowBinding } from '../wails-bindings.helpers';
 
 /**
  * Calls one episodes binding: its rejection becomes a `BridgeError`, and a
  * binding that never attaches rejects as `unavailable` instead of answering a
  * fallback value.
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 function callEpisodesBinding<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 
@@ -30,7 +30,7 @@ function callEpisodesBinding<T>(bindingName: string, call: () => Promise<T>): Pr
 export function createEpisodesSource(): EpisodesSource & EpisodeCommandsSource {
   return {
     getEpisodeSchedule: (day) =>
-      callEpisodesBinding<readonly EpisodeScheduleItem[]>('GetEpisodeSchedule', () => GetEpisodeSchedule(day)),
+      callEpisodesBinding<readonly EpisodeScheduleItem[]>('GetEpisodeSchedule', () => narrowBinding<readonly EpisodeScheduleItem[]>(GetEpisodeSchedule(day))),
     getEpisodeDayCounts: () => callEpisodesBinding<readonly EpisodeDayCount[]>('GetEpisodeDayCounts', () => GetEpisodeDayCounts()),
     adjustWatchedEpisodes: (animeID, delta, base) =>
       callEpisodesBinding('AdjustWatchedEpisodes', () => AdjustWatchedEpisodes(animeID, delta, base)),

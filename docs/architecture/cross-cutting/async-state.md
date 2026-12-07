@@ -46,9 +46,10 @@ stateDiagram-v2
 
 - Domains keep their own sentinel errors. The desktop adapter maps them to codes; the REST adapter will
   add the same codes as an additive field.
-- `options.App.ErrorFormatter` serialises a failure as a JSON string (`{"code":"…","message":"…"}`),
-  because Wails turns any object into `"[object Object]"`. The frontend adapter treats any message that
-  is not that JSON as `internal`.
+- The desktop `MarshalError` serialises a coded failure as the JSON `{"code":"…","message":"…"}`, which
+  the Wails v3 runtime delivers, already parsed, as the `cause` of the rejected call (the error's
+  `message` stays the Go error text). The frontend adapter reads the code from `cause` and treats any
+  rejection without a coded `cause` as `internal`.
 - `unavailable` and `failed_precondition` come only from a module handle.
 
 ## From binding to screen
@@ -73,8 +74,9 @@ flowchart LR
 - **Go.** A binding reaches its service only through its module handle. The `shell` handle carries
   only shell capabilities (effective address, logger, frontend error reporting, the native pickers,
   the MyAnimeList client, the JDownloader limit reader) and is always ready.
-- **Infrastructure** (`frontend/src/infrastructure/**`). The only code that calls bindings or touches
-  `window.go`. It turns a rejection into a typed `BridgeError`. It never invents a fallback value.
+- **Infrastructure** (`frontend/src/infrastructure/**`). The only code that calls the generated
+  bindings (`frontend/bindings/**`) or subscribes to runtime events. It turns a rejection into a typed
+  `BridgeError`. It never invents a fallback value.
 - **Application** (`frontend/src/shared/query/**`). The only code that imports
   `@tanstack/react-query`. It owns the `QueryClient` defaults, query-key factories per context, the
   event→invalidation bridge and the readiness gate.
@@ -168,11 +170,11 @@ Frontend gates (`frontend/scripts/async-state-gates.helpers.mjs`, ESLint plugin 
 
 | Rule | Fails when | Scope |
 |---|---|---|
-| `no-infrastructure-import` | an import, re-export or `import()` resolves into `src/infrastructure/**` or the generated `wailsjs/**` | `features/**`, `shared/**` except `shared/query/**` |
-| `no-window-go` | `window.go` or `globalThis.go` is read (through `as` casts too) | everything except `infrastructure/**` |
+| `no-infrastructure-import` | an import, re-export or `import()` resolves into `src/infrastructure/**` or the generated `bindings/**` | `features/**`, `shared/**` except `shared/query/**` |
+| `no-window-go` | `window._wails` (the Wails host global) or the retired `window.go` is read, on `window` or `globalThis` (through `as` casts too) | everything except `infrastructure/**` and `HOST_GLOBAL_ALLOW_LIST` (`shared/helpers/wails-host.helpers.ts`) |
 | `react-query-in-shared-query` | `@tanstack/react-query` or `@tanstack/query-core` is imported | everything except `shared/query/**` |
 | `zustand-vanilla-allow-list` | `zustand/vanilla` is imported by a file outside `ZUSTAND_VANILLA_ALLOW_LIST` | everything |
-| `no-runtime-subscription` | Wails `EventsOn`/`EventsOnce`/`EventsOnMultiple` is imported or called; a `subscribe<Name>(...)` call; a bare `.subscribe(...)` on a receiver named `*Source` | everything except `shared/query/**` and `infrastructure/**` |
+| `no-runtime-subscription` | Wails `EventsOn`/`EventsOnce`/`EventsOnMultiple` or the v3 `Events` namespace (`Events.On/Once/OnMultiple`, `Events` imported from `@wailsio/runtime`) is imported or called; a `subscribe<Name>(...)` call; a bare `.subscribe(...)` on a receiver named `*Source` | everything except `shared/query/**` and `infrastructure/**` |
 
 - Test files (`__tests__/`, `*.test.*`, `test-support`, `src/test/`) are out of scope: they fake the
   boundary these rules guard.
@@ -230,7 +232,7 @@ earlier task-by-task history lives in the work-unit commits, not here:
 
 - The Go side has no residual. `internal/lifecycle` (registry and writer), `internal/apperr` (codes,
   `error-codes.json`), `internal/modules` (`Handle[S]`, `Shell`), `GetReadiness`, the
-  `bridge.readiness` event and the JSON `ErrorFormatter` exist. The eleven modules of
+  `bridge.readiness` event and the JSON `MarshalError` exist. The eleven modules of
   `internal/lifecycle/modules.json` (`backup`, `observability`, `sync`, `devices`, `settings`, `anime`,
   `episodes`, `api`, `season`, `downloads`, `notifications`) are registered and settled by `startup`
   and each has its handle in `appModules` (`internal/desktop/app_readiness.go`); the always-ready
@@ -295,7 +297,7 @@ earlier task-by-task history lives in the work-unit commits, not here:
     Downloads schedule read it.
   - `shared/query/bridge-error/` holds the `BridgeError` contract and its codes;
     `infrastructure/bridge-error/bridge-error.helpers.ts` (`parseBridgeError`, `withBridgeErrors`)
-    parses Wails rejections, and its test compares the codes with `internal/apperr/error-codes.json`.
+    parses Wails v3 call rejections (the coded failure is the error's `cause`), and its test compares the codes with `internal/apperr/error-codes.json`.
   - `infrastructure/readiness/readiness-source.helpers.ts` is the Wails adapter of the
     `ReadinessSource` port (`shared/contracts/readiness.types.ts`); it reports an unreadable event
     through `frontendErrorReporter`
@@ -325,7 +327,9 @@ earlier task-by-task history lives in the work-unit commits, not here:
   after task T5, 0 after tasks T6-T9), and `frontend/async-state-exceptions.json` holds 9, all
   `no-runtime-subscription` (the table above). `node scripts/check-async-state-gates.mjs --all` (from
   `frontend/`) prints `baseline 0 entries (none); exceptions 9 entries (no-runtime-subscription 9)`.
-  Production code outside `infrastructure/**` never reads `window.go` (only test files assign a fake),
+  Production code outside `infrastructure/**` never reads `window._wails` (the one host probe,
+  `shared/helpers/wails-host.helpers.ts`, is allow-listed; tests use the host seam in
+  `src/test/wails-host.test-support.ts`),
   TanStack Query is imported only in `shared/query`, and the 4 `zustand/vanilla` importers are exactly
   the allow-list.
 - The skill's "show backend data on a screen" recipe uses Today as its example

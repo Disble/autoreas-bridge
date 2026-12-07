@@ -7,7 +7,7 @@ import {
   MarkNotificationsRead,
   MarkNotificationsUnread,
   RestoreNotifications,
-} from '../../../wailsjs/go/desktop/App';
+} from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import type {
   NotificationActionResult,
   NotificationCenterSource,
@@ -23,13 +23,13 @@ import { invokeGoBinding } from '../wails-bindings.helpers';
  * Calls one notification-center binding: its rejection becomes a `BridgeError`,
  * and a binding that never attaches rejects as `unavailable` instead of
  * answering a fallback value.
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 function callNotificationCenterBinding<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 

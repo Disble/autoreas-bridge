@@ -1,17 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installWailsHost, resetWailsHost } from '../../test/wails-host.test-support';
 
 describe('metadata-lookup-source', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
-    Reflect.deleteProperty(window, 'go');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
+    resetWailsHost();
   });
 
   it('degrades to a failed outcome, never a silent empty search or a hang, when the runtime never attaches', async () => {
@@ -40,14 +41,10 @@ describe('metadata-lookup-source', () => {
       candidates: [{ malId: 41467, name: 'Bleach: Sennen Kessen-hen' }],
     });
     const detailMock = vi.fn().mockResolvedValue({ outcome: 'applied', message: 'ok', title: 'Bleach: Sennen Kessen-hen' });
-    window.go = {
-      desktop: {
-        App: {
+    installWailsHost({
           SearchMyAnimeList: searchMock,
           GetMyAnimeListDetail: detailMock,
-        },
-      },
-    } as never;
+    });
 
     const { createMetadataLookupSource } = await import('../metadata-lookup-source/metadata-lookup-source.helpers');
     const source = createMetadataLookupSource();

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installWailsBrowser, resetWailsHost } from '../../../test/wails-host.test-support';
 import { isValidDownloadPageUrl, openInDefaultBrowser } from '../url.helpers';
 
 describe('isValidDownloadPageUrl', () => {
@@ -20,30 +21,37 @@ describe('isValidDownloadPageUrl', () => {
 
 describe('openInDefaultBrowser', () => {
   afterEach(() => {
+    resetWailsHost();
     vi.unstubAllGlobals();
   });
 
-  it('hands the URL to the Wails runtime, which opens the default browser', () => {
-    const browserOpenURL = vi.fn();
-    vi.stubGlobal('window', { runtime: { BrowserOpenURL: browserOpenURL } });
+  it('hands the URL to the Wails host, which opens the default browser', () => {
+    const openUrl = vi.fn();
+    vi.stubGlobal('window', {});
+    installWailsBrowser(openUrl);
 
     openInDefaultBrowser('https://www.mediafire.com/file/a');
 
-    expect(browserOpenURL).toHaveBeenCalledExactlyOnceWith('https://www.mediafire.com/file/a');
+    expect(openUrl).toHaveBeenCalledExactlyOnceWith('https://www.mediafire.com/file/a');
   });
 
   it('opens nothing for a blank URL', () => {
-    const browserOpenURL = vi.fn();
-    vi.stubGlobal('window', { runtime: { BrowserOpenURL: browserOpenURL } });
+    const openUrl = vi.fn();
+    vi.stubGlobal('window', {});
+    installWailsBrowser(openUrl);
 
     openInDefaultBrowser('');
 
-    expect(browserOpenURL).not.toHaveBeenCalled();
+    expect(openUrl).not.toHaveBeenCalled();
   });
 
-  it('does nothing outside the Wails runtime', () => {
+  it('opens nothing outside a Wails host', () => {
+    const openUrl = vi.fn();
     vi.stubGlobal('window', {});
+    installWailsBrowser(openUrl);
+    Reflect.deleteProperty(window, '_wails');
 
     expect(() => openInDefaultBrowser('https://example.test/a')).not.toThrow();
+    expect(openUrl).not.toHaveBeenCalled();
   });
 });

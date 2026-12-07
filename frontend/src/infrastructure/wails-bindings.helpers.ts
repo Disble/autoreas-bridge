@@ -1,31 +1,12 @@
-import { EventsOn } from '../../wailsjs/runtime/runtime';
+import { Events } from '@wailsio/runtime';
+import { hasWailsHost } from '../shared/helpers/wails-host.helpers';
 import type { RuntimeEventSource } from '../shared/query/invalidation-bridge/invalidation-bridge.types';
 
-/** Poll interval (ms) while waiting for Wails bindings to become ready. */
+/** Poll interval (ms) while waiting for the Wails host to announce itself. */
 export const WAILS_BINDINGS_POLL_MS = 50; // eslint-disable-line dharness/role-file-shape
 
-/** Maximum time (ms) to wait for Wails bindings before degrading safely. */
+/** Maximum time (ms) to wait for the Wails host before degrading safely. */
 export const WAILS_BINDINGS_TIMEOUT_MS = 5000; // eslint-disable-line dharness/role-file-shape
-
-/**
- * Checks whether a generated Go binding is currently attached to `window.go`.
- * Keeping this check shared removes repeated readiness plumbing while callers
- * still choose their own binding names, fallbacks, and payload handling.
- */
-export function hasGoBinding(name: string): boolean {
-  const app = window.go?.desktop?.App;
-
-  return typeof app === 'object' && typeof app?.[name] === 'function';
-}
-
-/**
- * Checks whether the Wails runtime event bindings are currently attached.
- * Runtime subscriptions use a different global from Go methods, so this stays
- * separate from `hasGoBinding` instead of hiding adapter-specific assumptions.
- */
-export function hasRuntimeBindings(): boolean {
-  return typeof window.runtime?.EventsOnMultiple === 'function' || typeof window.runtime?.EventsOn === 'function';
-}
 
 /**
  * Polls an injected readiness predicate until it succeeds or the timeout is
@@ -61,17 +42,61 @@ export function waitForBindings(
 }
 
 /**
- * Invokes a generated Go binding only after it is available and otherwise
+ * Invokes a generated Go binding once the Wails host is present and otherwise
  * delegates the degraded result to the calling adapter's explicit fallback.
+ * Generated v3 bindings are plain HTTP calls to the host, so readiness is the
+ * host's own announcement (`hasWailsHost`), not a per-binding global.
  */
-export function invokeGoBinding<T>(
-  bindingName: string,
-  invoke: () => Promise<T>,
-  fallback: () => T | Promise<T>,
-): Promise<T> {
-  return waitForBindings(() => hasGoBinding(bindingName)).then((isReady) => {
+export function invokeGoBinding<T>(invoke: () => Promise<T>, fallback: () => T | Promise<T>): Promise<T> {
+  return waitForBindings(hasWailsHost).then((isReady) => {
     return isReady ? invoke() : fallback();
   });
+}
+
+/**
+ * Narrows a generated binding's result to the type an adapter's port declares. The v3 generator types
+ * a Go pointer field `T | null` (and returns a `CancellablePromise`) where the v2 bindings typed it
+ * optional; the JSON on the wire is the same one the contracts were written against, so adapters keep
+ * their contracts' optionality here instead of widening every consumer. Use it only where the
+ * generated type and the contract differ in null-ness.
+ *
+ * @param call The generated binding's pending result.
+ * @returns A plain promise of the contract type.
+ */
+export function narrowBinding<T>(call: PromiseLike<unknown>): Promise<T> {
+  return Promise.resolve(call) as Promise<T>;
+}
+
+/**
+ * Reads a generated optional string map as the plain record the contracts use. The v3 generator types
+ * a Go `map[string]string` as `{ [_ in string]?: string }` (every value possibly absent); JSON never
+ * carries an absent value, so dropping them changes nothing at runtime.
+ *
+ * @param map The generated map, or undefined when the field was omitted.
+ * @returns The same entries as a record of strings, or undefined.
+ */
+export function toStringRecord(map: { readonly [key in string]?: string } | undefined): Readonly<Record<string, string>> | undefined {
+  if (map === undefined) {
+    return undefined;
+  }
+
+  return Object.fromEntries(Object.entries(map).filter((entry): entry is [string, string] => entry[1] !== undefined));
+}
+
+/**
+ * Subscribes to a backend event and hands the listener the event's payload. The v3 runtime delivers
+ * a `WailsEvent` whose `data` is the single argument the Go side emitted; the listener sees only
+ * that, which is what every adapter parses.
+ *
+ * The payload type is the caller's claim about the Go emit;
+ * adapters still validate what they do not trust.
+ *
+ * @param eventName The Go event name from `app_runtime_event_names.go`.
+ * @param listener Receives the payload of each delivery.
+ * @returns The function that removes this listener.
+ */
+export function onWailsEvent<T = unknown>(eventName: string, listener: (payload: T) => void): () => void {
+  return Events.On(eventName, (event) => listener(event.data as T));
 }
 
 /**
@@ -104,7 +129,7 @@ export function createRuntimeSubscription<T>(
   };
 
   const ensureRuntimeListeners = () => {
-    void waitForBindings(hasRuntimeBindings).then((isReady) => {
+    void waitForBindings(hasWailsHost).then((isReady) => {
       if (!isReady || runtimeUnsubscribes.length > 0 || listeners.size === 0) {
         return;
       }
@@ -150,7 +175,7 @@ export function createRuntimeEventSource(): RuntimeEventSource {
     subscribe(eventName, listener) {
       let subscription = subscriptions.get(eventName);
       if (subscription === undefined) {
-        subscription = createRuntimeSubscription<unknown>((emit) => EventsOn(eventName, emit));
+        subscription = createRuntimeSubscription<unknown>((emit) => onWailsEvent(eventName, emit));
         subscriptions.set(eventName, subscription);
       }
 

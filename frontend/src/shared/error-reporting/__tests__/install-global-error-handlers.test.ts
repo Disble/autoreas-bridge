@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installGlobalErrorHandlers } from '../install-global-error-handlers';
+import { resetWailsHost } from '../../../test/wails-host.test-support';
 
 /** Removes any stubbed binding and spy a scenario left behind. */
 afterEach(() => {
-  delete window.go;
+  resetWailsHost();
   vi.restoreAllMocks();
 });
 

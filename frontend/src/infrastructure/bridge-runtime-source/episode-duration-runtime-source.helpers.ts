@@ -1,9 +1,8 @@
-import { CancelEpisodeReanalysis, GetEpisodeDurationSection, ReanalyzeEpisodeDurations, SaveEpisodeDurations } from '../../../wailsjs/go/desktop/App';
-import type { desktop as wailsDesktop } from '../../../wailsjs/go/models';
-import { EventsOn } from '../../../wailsjs/runtime/runtime';
+import { CancelEpisodeReanalysis, GetEpisodeDurationSection, ReanalyzeEpisodeDurations, SaveEpisodeDurations } from '../../../bindings/autoreas-bridge/internal/desktop/app';
+import type * as wailsDesktop from '../../../bindings/autoreas-bridge/internal/desktop/models';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
-import { createRuntimeSubscription, invokeGoBinding } from '../wails-bindings.helpers';
+import { createRuntimeSubscription, invokeGoBinding, onWailsEvent } from '../wails-bindings.helpers';
 import {
   EPISODE_DURATION_ROW_SOURCES,
   EPISODE_DURATION_SAVE_OUTCOMES,
@@ -53,13 +52,13 @@ function toSectionRow(row: wailsDesktop.EpisodeDurationRowDTO): EpisodeDurationR
  * (the episodes module's `unavailable` / `failed_precondition`, or the binding's
  * coded failure), and a binding that never attaches rejects as `unavailable`
  * instead of answering a stand-in result.
- * @param bindingName The `App` method name, as `window.go` exposes it.
+ * @param bindingName The `App` method name, as the generated `desktop.App` module names it.
  * @param call The generated binding call.
  * @returns What the binding answered.
  */
 function callDurationsBinding<T>(bindingName: string, call: () => Promise<T>): Promise<T> {
   return withBridgeErrors(
-    invokeGoBinding(bindingName, call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
+    invokeGoBinding(call, () => Promise.reject(createBridgeError('unavailable', `the ${bindingName} binding is not attached`))),
   );
 }
 
@@ -126,7 +125,7 @@ export function createEpisodeDurationRuntimeSource(): EpisodeDurationRuntimeSour
   }
 
   const progressSubscription = createRuntimeSubscription<EpisodeReanalysisProgress>((emit) => {
-    return EventsOn(EPISODE_REANALYSIS_PROGRESS_EVENT_NAME, (progress: EpisodeReanalysisProgress) => emit(progress));
+    return onWailsEvent(EPISODE_REANALYSIS_PROGRESS_EVENT_NAME, (progress: EpisodeReanalysisProgress) => emit(progress));
   });
 
   EPISODE_DURATION_RUNTIME_SOURCE_STATE.sharedSource = {

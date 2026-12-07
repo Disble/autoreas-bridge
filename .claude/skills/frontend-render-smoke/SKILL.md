@@ -97,9 +97,10 @@ commit touching `frontend/**` or `lefthook.yml`.
 - [x] The app shell and its navigation render
 - [x] `/#/downloads` renders its own content
 - [ ] **Not covered:** any route without an entry in `ROUTE_MARKERS`
-- [ ] **Not covered:** anything requiring `window.go` — the Wails bindings do not
-      exist in headless Edge, so panels that need live backend data degrade to
-      their empty/error states. That is by design; the check is "does it paint",
+- [ ] **Not covered:** anything requiring a Wails host — there is none in headless
+      Edge (`window._wails.environment` is never injected, so `hasWailsHost()` is
+      false and the adapters take their explicit fallbacks), so panels that need
+      live backend data degrade to their empty/error states. That is by design; the check is "does it paint",
       not "does it have data".
 - [ ] **Not covered:** WebView2-runtime-specific failures (e.g. security software
       injecting unsigned DLLs, which Wails exposes

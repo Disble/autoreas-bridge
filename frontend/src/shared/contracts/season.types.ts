@@ -133,7 +133,7 @@ export interface SeasonCreateCover {
  *
  * Wails does not register a `map[string]Struct` value type in its generated
  * models, so this type is declared here rather than imported from
- * `frontend/wailsjs`.
+ * `frontend/bindings`.
  *
  * There is deliberately no title member: the anime's name is its identity, not
  * metadata. The intake row's raw name is what the anime is created with, so a

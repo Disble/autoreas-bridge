@@ -5,7 +5,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  bindingsOutputDir,
   ensureEmbedTarget,
+  generatorInvocation,
   missingBindings,
   requiredBindings,
 } from '../generate-wails-bindings.mjs';
@@ -33,10 +35,10 @@ describe('missingBindings', () => {
 
     try {
       expect(missingBindings(root)).toEqual([
-        'frontend/wailsjs/go/desktop/App.js',
-        'frontend/wailsjs/go/desktop/App.d.ts',
-        'frontend/wailsjs/go/models.ts',
-        'frontend/wailsjs/runtime/runtime.js',
+        'frontend/bindings/autoreas-bridge/internal/desktop/app.ts',
+        'frontend/bindings/autoreas-bridge/internal/desktop/models.ts',
+        'frontend/bindings/autoreas-bridge/internal/api/contracts/models.ts',
+        'frontend/bindings/autoreas-bridge/internal/observability/activityread/models.ts',
       ]);
     } finally {
       rmSync(root, { force: true, recursive: true });
@@ -64,14 +66,29 @@ describe('missingBindings', () => {
       for (const relative of requiredBindings) {
         place(root, relative);
       }
-      rmSync(path.join(root, 'frontend/wailsjs/go/models.ts'));
+      rmSync(path.join(root, 'frontend/bindings/autoreas-bridge/internal/desktop/models.ts'));
 
-      // The whole reason this check exists: `wails generate module` exits 0
-      // even when it cannot find wails.json, so a partial tree must not read
-      // as success.
-      expect(missingBindings(root)).toEqual(['frontend/wailsjs/go/models.ts']);
+      // The whole reason this check exists: a generator that exits 0 without
+      // writing every module must not read as success.
+      expect(missingBindings(root)).toEqual(['frontend/bindings/autoreas-bridge/internal/desktop/models.ts']);
     } finally {
       rmSync(root, { force: true, recursive: true });
+    }
+  });
+});
+
+describe('generatorInvocation', () => {
+  it('runs the Wails v3 generator into the untracked bindings directory with TypeScript classes', () => {
+    expect(generatorInvocation).toEqual({
+      command: 'wails3',
+      args: ['generate', 'bindings', '-d', bindingsOutputDir, '-ts'],
+    });
+    expect(bindingsOutputDir).toBe('frontend/bindings');
+  });
+
+  it('keeps every required binding inside the output directory', () => {
+    for (const relative of requiredBindings) {
+      expect(relative.startsWith(`${bindingsOutputDir}/`)).toBe(true);
     }
   });
 });

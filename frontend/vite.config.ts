@@ -42,6 +42,12 @@ defineConfig(
       test: {
         environment: 'jsdom',
         forbidOnly: true,
+        // Tests never talk to a Wails host, so the runtime package resolves to the stand-in in
+        // src/test/wails-runtime.stub.ts. Importing the bare `@wailsio/runtime` in the jsdom project
+        // fails anyway: Vitest appends a `&v=` hash to the externalized path and Node cannot load it.
+        alias: {
+          '@wailsio/runtime': fileURLToPath(new URL('./src/test/wails-runtime.stub.ts', import.meta.url))
+        },
         // Bounded file parallelism. This was `fileParallelism: false` because
         // the old pre-commit gate ran 14 jobs at once and left vitest no CPU to
         // spare. That gate now bounds every tool (see the concurrency budget in

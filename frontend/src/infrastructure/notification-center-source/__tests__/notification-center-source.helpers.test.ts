@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { NotificationCenterSource } from '../../../shared/contracts/notification-center.types';
 import { useIsolatedWailsRuntime } from '../../__tests__/bridge-runtime-source.test-support';
+import { installWailsHost, wireFailure } from '../../../test/wails-host.test-support';
 
 /** One page as `ListNotifications` answers it. */
 const PAGE = {
@@ -17,7 +18,7 @@ const DETAIL = { found: true, item: { ...PAGE.items[0], rows: [], actions: [] },
 /** One mutation envelope as the four lifecycle bindings answer it. */
 const MUTATION = { affected: 2, unreadCount: 3, degraded: false };
 
-/** Every notification-center binding, as `window.go.desktop.App` exposes it, mapped to its source call. */
+/** Every notification-center binding, as the generated `desktop.App` module names it, mapped to its source call. */
 const CALLS: ReadonlyArray<readonly [binding: string, call: (source: NotificationCenterSource) => Promise<unknown>]> = [
   ['ListNotifications', (source) => source.listNotifications({ view: 'active', unreadOnly: false, cursor: '', limit: 25, search: '', levels: [], sources: [] })],
   ['GetNotification', (source) => source.getNotification(1)],
@@ -30,11 +31,11 @@ const CALLS: ReadonlyArray<readonly [binding: string, call: (source: Notificatio
 ];
 
 /**
- * Attaches notification-center bindings to a fake Wails `window.go`.
+ * Attaches notification-center bindings to the Wails host test seam.
  * @param bindings The bindings by name.
  */
 function attachBindings(bindings: Readonly<Record<string, unknown>>) {
-  window.go = { desktop: { App: bindings } } as never;
+  installWailsHost(bindings);
 }
 
 describe('createNotificationCenterSource', () => {
@@ -98,7 +99,7 @@ describe('createNotificationCenterSource', () => {
     ['a plain rejection', 'boom', { code: 'internal', message: 'boom' }],
   ])('rejects every call with a BridgeError when %s, never with a fallback', async (_label, rejection, expected) => {
     const { createNotificationCenterSource } = await import('../notification-center-source.helpers');
-    attachBindings(Object.fromEntries(CALLS.map(([binding]) => [binding, vi.fn().mockRejectedValue(new Error(rejection))])));
+    attachBindings(Object.fromEntries(CALLS.map(([binding]) => [binding, vi.fn().mockRejectedValue(wireFailure(rejection))])));
     const source = createNotificationCenterSource();
 
     for (const [, call] of CALLS) {

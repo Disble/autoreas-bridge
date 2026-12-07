@@ -1,39 +1,32 @@
 import { act, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installWailsEvents, installWailsHost, resetWailsHost } from '../../../test/wails-host.test-support';
 
 describe('BridgeDataProvider', () => {
   beforeEach(() => {
     vi.resetModules();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   afterEach(() => {
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   it('wires the Wails readiness adapter: a gated query waits for its module, then runs once', async () => {
     const calls: string[] = [];
     const handlers = new Map<string, (payload: unknown) => void>();
-    window.runtime = {
-      EventsOnMultiple: vi.fn((eventName: string, callback: (payload: unknown) => void) => {
+    installWailsEvents(vi.fn((eventName: string, callback: (payload: unknown) => void) => {
         calls.push(`listen:${eventName}`);
         handlers.set(eventName, callback);
         return () => handlers.delete(eventName);
-      }),
-    } as never;
-    window.go = {
-      desktop: {
-        App: {
+      }));
+    installWailsHost({
           GetReadiness: vi.fn(() => {
             calls.push('GetReadiness');
             return Promise.resolve({ modules: [{ module: 'episodes', state: 'starting' }] });
           }),
-        },
-      },
-    } as never;
+    });
     const { BridgeDataProvider } = await import('../BridgeDataProvider');
     const { useBridgeQuery } = await import('../../../shared/query/use-bridge-query/use-bridge-query');
     const queryFn = vi.fn(() => Promise.resolve('rows'));
