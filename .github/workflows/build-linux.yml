@@ -76,7 +76,10 @@ jobs:
             exit 1
           fi
           echo "Installing the Wails CLI ${version}"
-          go install "github.com/wailsapp/wails/v3/cmd/wails3@${version}"
+          # The CLI links the Wails application package, whose Linux cgo files default
+          # to GTK4; the gtk3 tag builds it against the GTK3 and WebKit packages
+          # installed above, the same ones the app builds against.
+          go install -tags gtk3 "github.com/wailsapp/wails/v3/cmd/wails3@${version}"
           echo "$(go env GOPATH)/bin" >> "${GITHUB_PATH}"
 
       # `wails3 task version` is the one reader of build/config.yml -> info.version,
@@ -85,7 +88,11 @@ jobs:
       - name: Resolve the release version
         id: version
         run: |
-          version="$(wails3 task version -s | head -n 1)"
+          # The CLI prints a footer after the value, so the version is the first line.
+          # It is cut in the shell rather than with `head`, which would close the pipe
+          # early and fail the step under pipefail.
+          output="$(wails3 task version -s)"
+          version="${output%%$'\n'*}"
           if ! printf '%s' "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "::error::build/config.yml declares no valid info.version (got '${version}')"
             exit 1

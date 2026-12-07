@@ -81,8 +81,12 @@ jobs:
       - name: Resolve the release version
         id: version
         run: |
-          $version = (wails3 task version -s | Select-Object -First 1)
+          # The CLI prints a footer after the value, so the version is the first line. The
+          # output is collected whole: `Select-Object -First 1` stops the native pipeline
+          # early, which on the runner ended this script silently with no output set.
+          $output = @(wails3 task version -s)
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = "$($output[0])".Trim()
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "build/config.yml declares no valid info.version (got '$version')" }
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
             throw "tag $env:GITHUB_REF_NAME does not match build/config.yml version $version (expected v$version)"
@@ -141,6 +145,7 @@ jobs:
       # resolved -- the next step does.
       - name: Verify the build was stamped with the declared version
         run: |
+          if (-not '${{ steps.version.outputs.version }}') { throw "no release version was resolved; every check below would compare against an empty value" }
           $info = (go version -m build/bin/autoreas-bridge.exe | Out-String)
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $expected = "-X $env:STAMP_PKG.bridgeVersion=${{ steps.version.outputs.version }}"
