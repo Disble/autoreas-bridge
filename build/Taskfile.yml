@@ -1,0 +1,53 @@
+version: '3'
+
+# Shared tasks. Platform Taskfiles (windows/, linux/) call these through the `common:` include.
+
+tasks:
+  install:frontend:deps:
+    desc: Installs the frontend dependencies with bun (postinstall regenerates the Wails bindings)
+    run: once
+    dir: frontend
+    preconditions:
+      - sh: bun --version
+        msg: "bun is not installed: https://bun.sh"
+    cmds:
+      - bun install --frozen-lockfile
+
+  generate:bindings:
+    desc: Regenerates frontend/bindings (untracked) from the bound Go services
+    run: once
+    deps:
+      - task: install:frontend:deps
+    dir: frontend
+    cmds:
+      # The script wraps `wails3 generate bindings -d frontend/bindings -ts` and creates the
+      # ignored frontend/dist embed target the Go build needs before the first bundle exists.
+      - bun run generate:bindings
+
+  build:frontend:
+    desc: Builds the frontend bundle (DEV=true only prepares bindings and the embed target)
+    run: once
+    deps:
+      - task: generate:bindings
+    cmds:
+      # A dev build proxies assets from the Vite dev server, so bundling would be wasted work.
+      - task: '{{if eq .DEV "true"}}frontend:dev:prepare{{else}}frontend:bundle{{end}}'
+
+  frontend:bundle:
+    internal: true
+    dir: frontend
+    cmds:
+      - bun run build
+
+  frontend:dev:prepare:
+    internal: true
+    cmds:
+      - echo "dev build, the frontend is served by Vite"
+
+  dev:frontend:
+    desc: Runs Vite through bun on the port `wails3 dev` chose (strict, so the proxy URL stays valid)
+    deps:
+      - task: generate:bindings
+    dir: frontend
+    cmds:
+      - bun run dev --port {{.VITE_PORT}} --strictPort

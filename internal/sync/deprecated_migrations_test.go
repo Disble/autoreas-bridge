@@ -1,11 +1,11 @@
 package sync
 
 import (
-	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,11 +18,11 @@ const deprecatedMigrationMarker = "Deprecated: upgrade-only migration"
 // TestDeprecatedMigrationsAreGoneByTheNextMajor is the machine owner of
 // docs/architecture/cross-cutting/deprecations.md: upgrade-only migrations stay
 // through 2.x and must be deleted before a 3.x release. It reads the real
-// wails.json productVersion and fails once its major reaches 3 while any Go
+// build/config.yml product version and fails once its major reaches 3 while any Go
 // file under internal/ still carries the deprecation marker.
 func TestDeprecatedMigrationsAreGoneByTheNextMajor(t *testing.T) {
 	root := findRepositoryRoot(t)
-	major := readProductMajor(t, filepath.Join(root, "wails.json"))
+	major := readProductMajor(t, filepath.Join(root, "build", "config.yml"))
 	if major < 3 {
 		return
 	}
@@ -34,7 +34,7 @@ func TestDeprecatedMigrationsAreGoneByTheNextMajor(t *testing.T) {
 }
 
 // findRepositoryRoot walks up from the package directory to the folder that
-// holds wails.json.
+// holds build/config.yml.
 func findRepositoryRoot(t *testing.T) string {
 	t.Helper()
 	dir, err := os.Getwd()
@@ -42,36 +42,38 @@ func findRepositoryRoot(t *testing.T) string {
 		t.Fatalf("working directory: %v", err)
 	}
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "wails.json")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "build", "config.yml")); err == nil {
 			return dir
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			t.Fatal("no wails.json above the package directory")
+			t.Fatal("no build/config.yml above the package directory")
 		}
 		dir = parent
 	}
 }
 
-// readProductMajor returns the major number of info.productVersion.
+// productVersionLine matches the one declaration of the product version in
+// build/config.yml: `  version: "X.Y.Z"`, indented under info. The Taskfile
+// reads the same line shape.
+var productVersionLine = regexp.MustCompile(`(?m)^  version: "([^"]*)"`)
+
+// readProductMajor returns the major number of info.version in build/config.yml.
 func readProductMajor(t *testing.T, path string) int {
 	t.Helper()
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
 	}
-	var config struct {
-		Info struct {
-			ProductVersion string `json:"productVersion"`
-		} `json:"info"`
+	match := productVersionLine.FindSubmatch(raw)
+	if match == nil {
+		t.Fatalf("%s declares no `  version: \"X.Y.Z\"` line", path)
 	}
-	if err := json.Unmarshal(raw, &config); err != nil {
-		t.Fatalf("parse %s: %v", path, err)
-	}
-	majorText, _, _ := strings.Cut(config.Info.ProductVersion, ".")
+	version := string(match[1])
+	majorText, _, _ := strings.Cut(version, ".")
 	major, err := strconv.Atoi(majorText)
 	if err != nil {
-		t.Fatalf("productVersion %q has no numeric major: %v", config.Info.ProductVersion, err)
+		t.Fatalf("product version %q has no numeric major: %v", version, err)
 	}
 	return major
 }

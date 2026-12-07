@@ -50,25 +50,28 @@ application itself is local-first and installs onto a user's own machine.
 
 ## The version is declared once
 
-`info.productVersion` in [`wails.json`](wails.json). Nothing else declares a
-version — every other place derives it:
+`info.version` in [`build/config.yml`](build/config.yml). Nothing else declares a
+version — every other place derives it. `wails3 task version` prints the declared
+value, and it is the only reader the build and CI use:
 
 | Consumer | How it gets the version |
 | --- | --- |
-| Windows installer | `wails build -nsis` regenerates `build/windows/installer/wails_tools.nsh` from it |
+| Windows installer and file properties | `wails3 task windows:assets` (run by every Windows build) generates `build/.generated/windows/info.json`, the manifest and `build/windows/nsis/wails_tools.nsh` from it |
 | Debian package | `build-linux.yml` exports `VERSION`; `nfpm.yaml` expands `${VERSION}` |
 | AppStream metadata | `@VERSION@` substituted into `io.github.disble.autoreas-bridge.metainfo.xml.in` |
 | Artifact filenames | `autoreas-bridge-<version>-<platform>-<arch>.<ext>` |
-| Backup bundles | Linked into the binary as `-X <pkg>.bridgeVersion=<version>` |
+| Backup bundles | The Taskfile links `-X <pkg>.bridgeVersion=<version>` into the binary |
 | The git tag | Must be exactly `v` + the declared value |
 
 > [!WARNING]
-> A missing `info.productVersion` is not an error — Wails silently falls back to
-> its hardcoded `1.0.0`. Absence is never a declared version.
+> The Taskfile reads `info.version` with a line match on `  version: "X.Y.Z"`
+> (two-space indent, double quotes). A different shape yields an empty version
+> and `wails3 task version` fails, so the build stops instead of stamping
+> nothing. Absence is never a declared version.
 
-`build/windows/installer/wails_tools.nsh` is **generated output**. It is tracked
-only because a local build rewrites it; never hand-edit it, and never commit
-`build/bin/**` (gitignored).
+The generated files (`build/.generated/`, `build/windows/nsis/wails_tools.nsh`)
+are gitignored: never hand-edit them and never commit `build/bin/**`
+(gitignored) either.
 
 ---
 
@@ -108,7 +111,7 @@ All of steps 1–5 happen on `dev`, in one commit.
    is a major bump and must also be announced in
    [`docs/openapi.yaml`](docs/openapi.yaml).
 
-2. **Set `info.productVersion`** in `wails.json`.
+2. **Set `info.version`** in `build/config.yml`.
 
 3. **Update `CHANGELOG.md`.** Promote `## [Unreleased]` to
    `## [X.Y.Z] — YYYY-MM-DD` and leave a fresh empty `## [Unreleased]` above it.
@@ -165,7 +168,7 @@ push tag v*
      │
      ├──▶ windows  (build-windows.yml, windows-latest, CGO_ENABLED=1)
      │
-     └──▶ linux    (build-linux.yml,   ubuntu-latest,  CGO_ENABLED=1, -tags webkit2_41)
+     └──▶ linux    (build-linux.yml,   ubuntu-latest,  CGO_ENABLED=1, -tags production,gtk3)
               │
               ▼
           publish ───── tag-only; downloads both artifact sets, extracts the
@@ -187,9 +190,13 @@ Both platform jobs, in order: check out, set up Go from `go.mod`, set up Bun
 than pinned a second time — the CLI that generates the bindings and the library
 the app links against must be the same version.
 
-There is no separate frontend step: `wails build` runs the frontend itself
-through `wails.json` → `frontend:install` / `frontend:build`, which is why Bun
-must exist before the build step.
+There is no separate frontend step: `wails3 package` / `wails3 build` run the
+frontend themselves through the [`Taskfile.yml`](Taskfile.yml) tasks
+(`bun install --frozen-lockfile`, binding generation, `bun run build`), which is
+why Bun must exist before the build step. The Windows job runs `wails3 package`
+(build + NSIS), the Linux job `wails3 build`; both pass the production flags and
+the `bridgeVersion` stamp from [`build/windows/Taskfile.yml`](build/windows/Taskfile.yml)
+and [`build/linux/Taskfile.yml`](build/linux/Taskfile.yml).
 
 Third-party actions are pinned to a commit SHA rather than a tag, with the
 human-readable version in a trailing comment — a tag can be repointed at
@@ -204,6 +211,11 @@ different code by whoever controls that repository (SonarQube
   **with no build error and no log line**.
 - `makensis` is resolved on the runner and only installed via Chocolatey as a
   fallback.
+- The installer script is [`build/windows/nsis/project.nsi`](build/windows/nsis/project.nsi).
+  It keeps the Wails v2 install identity (`Program Files\autoreas-bridge\Autoreas Bridge`,
+  uninstall key `autoreas-bridgeAutoreas Bridge`) so an upgrade replaces the old install,
+  and the uninstaller removes the WebView2 data folder `%AppData%\autoreas-bridge.exe`.
+  The installer file name is unchanged: `build/bin/autoreas-bridge-amd64-installer.exe`.
 - Only the installer is staged into `dist/`. Wails still builds the bare
   `build/bin/autoreas-bridge.exe`, but it is not published (see
   [Published artifacts](#published-artifacts)).
@@ -212,8 +224,11 @@ different code by whoever controls that repository (SonarQube
 
 - Build dependencies: `build-essential`, `pkg-config`, `libgtk-3-dev`,
   `libwebkit2gtk-4.1-dev`.
-- `-tags webkit2_41` is required: Wails' `gtk.go` pkg-configs `webkit2gtk-4.0`
-  unless that tag is set, and Ubuntu 24.04 ships only 4.1.
+- `-tags production,gtk3` is required: Wails v3.1.0 defaults to GTK4 and
+  webkitgtk-6.0 on Linux, and the `gtk3` tag selects GTK3 with `webkit2gtk-4.1`
+  (the stack Ubuntu 24.04 ships), so the `.deb` dependencies do not change. The
+  root `Taskfile.yml` also exports `GOFLAGS=-tags=gtk3` on Linux so binding
+  generation type-checks the same cgo files.
 - The `.deb` is built with [`nfpm`](build/linux/nfpm.yaml), and the icon is
   resized from `build/appicon.png` into the hicolor theme at 48/64/128/256/512
   — **not** into `/usr/share/pixmaps`, which is a legacy path the desktop shell
@@ -245,9 +260,10 @@ that ships something broken. Do not remove one to make a run pass.
 | Guard | Job | Catches |
 | --- | --- | --- |
 | Tagged commit is an ancestor of `main` | `guard` | A release cut from unmerged `dev` |
-| Tag equals `v` + `wails.json` `productVersion` | both builds | A tag that disagrees with the declared version |
+| Tag equals `v` + `wails3 task version` (`build/config.yml` `info.version`) | both builds | A tag that disagrees with the declared version |
 | `./internal/tray` compiles `systray_bindings_windows_cgo.go` | windows | CGO off ⇒ the installer ships a tray that silently does nothing |
-| `INFO_PRODUCTVERSION` readback from the regenerated `wails_tools.nsh` | windows | An installer built from a stale version define |
+| `INFO_PRODUCTVERSION` readback from the regenerated `wails_tools.nsh`, and `ProductVersion` read off the built `.exe` and installer | windows | An installer or exe built from a stale version define |
+| `go version -m` carries `-X <pkg>.bridgeVersion=<version>` and the `production` tag (`gtk3` on Linux) | both builds | A Taskfile that stopped handing the declared version or the production flags to the build |
 | `TestBridgeVersionIsStampable` with a probe `-X` value | both builds | An unstamped build whose exported backups are labelled `dev` |
 | AppStream renders with no leftover `@VERSION@` / `@DATE@` | linux | A package advertising an unsubstituted placeholder |
 | AppStream declares `<icon type="stock">` + `appstreamcli validate` | linux | A store listing that falls back to a generic package icon (shipped in 1.8.2) |
@@ -268,8 +284,10 @@ because a test in the package can read the unexported variable the linker wrote.
 
 Both obvious shortcuts were tried and discarded: `go version -m` echoes back the
 `-ldflags` argument the build just passed, so it matches a binary that stamped
-nothing; and `go tool nm` on the shipped binary reports `no symbols`, because
-Wails appends `-w -s`. See
+nothing (the build keeps it readable by not using `-trimpath`, and CI uses it
+only to prove the Taskfile passed the declared version); and `go tool nm` on the
+shipped binary reports `no symbols`, because the production flags include
+`-w -s`. See
 [ADR-018](docs/adr/018-desktop-shell-package.md) and
 `internal/desktop/app_backup_stamp_test.go`.
 
@@ -304,24 +322,33 @@ A local build is a **rehearsal for smoke-testing**. It ships nothing and is
 never the answer to "cut a release" on its own.
 
 ```bash
-# Derive the import path — never type it; a stale -X links silently.
-PKG=$(go list -f '{{.ImportPath}}' ./internal/desktop) || exit 1
-
-wails build -platform windows/amd64 -nsis -clean \
-  -ldflags "-X ${PKG}.bridgeVersion=X.Y.Z"
+# Version, flags and the stamp come from build/config.yml and the Taskfile;
+# nothing is typed here. Needs bun, the wails3 CLI (v3.1.0, same as go.mod),
+# a C compiler for the tray, and makensis on PATH.
+wails3 package        # build + NSIS: build/bin/autoreas-bridge-amd64-installer.exe
+wails3 build          # only build/bin/autoreas-bridge.exe
 ```
+
+`wails3 dev` rebuilds `build/bin/autoreas-bridge.exe` as a **dev** build, so run
+`wails3 build` again before reading flags back from that file.
 
 Then verify, in this order:
 
 ```bash
+PKG=$(go list -f '{{.ImportPath}}' ./internal/desktop) || exit 1
+VERSION=$(wails3 task version -s | head -n 1)  # the CLI prints a footer after the value
+
 # 1. The stamp resolved (the .str symbol exists only when -X applied).
-go build -ldflags "-X ${PKG}.bridgeVersion=X.Y.Z" -o stamp-check.exe .
+go build -ldflags "-X ${PKG}.bridgeVersion=${VERSION}" -o stamp-check.exe .
 go tool nm stamp-check.exe | rg -F "${PKG}.bridgeVersion.str"
 
-# 2. The regenerated define matches.
-rg 'INFO_PRODUCTVERSION "' build/windows/installer/wails_tools.nsh
+# 2. The build was handed the declared version and the production tag.
+go version -m build/bin/autoreas-bridge.exe | rg 'ldflags|tags'
 
-# 3. The UI actually paints (~4s, headless Edge).
+# 3. The regenerated define matches.
+rg 'INFO_PRODUCTVERSION "' build/windows/nsis/wails_tools.nsh
+
+# 4. The UI actually paints (~4s, headless Edge).
 bun --cwd="frontend" run render:smoke
 ```
 
@@ -335,8 +362,9 @@ After the automated check, smoke-test what no test can reach: window and tray
 behaviour, single-instance handling, and the installer flow. If you cannot run
 it, report it as unverified — never imply you did.
 
-If a local build regenerated `wails_tools.nsh`, commit it with the version bump
-rather than leaving the tree dirty.
+A local build leaves the tree clean: every generated file is gitignored. Run
+`wails3 dev` against a database copy, never the live file (see
+[`docs/observability/development-database.md`](docs/observability/development-database.md)).
 
 ---
 
@@ -426,7 +454,7 @@ rather than rebinding underneath paired devices mid-session. See
 | Failure | Cause | Fix |
 | --- | --- | --- |
 | `… is not on main. main is the deployment branch` | Tag placed on a `dev` commit | Merge `dev` into `main`, delete the tag, re-tag the merge commit |
-| `tag vX.Y.Z does not match wails.json productVersion` | Bump and tag disagree | Fix `wails.json` on `dev`, merge, re-tag |
+| `tag vX.Y.Z does not match build/config.yml version` | Bump and tag disagree | Fix `info.version` in `build/config.yml` on `dev`, merge, re-tag |
 | `CHANGELOG.md has no '## [X.Y.Z]' section` | Version bumped without promoting `[Unreleased]` | Add the section, merge, re-tag |
 | `internal/tray compiles without systray_bindings_windows_cgo.go` | `CGO_ENABLED` lost on the Windows job | Restore `CGO_ENABLED: "1"` — never delete the check |
 | `the -X stamp did not resolve` | The desktop package moved and the derived path no longer matches the declared variable | Confirm `bridgeVersion` still lives in `internal/desktop` |
@@ -441,10 +469,12 @@ that **did** publish one may not.
 
 ## Known issues, not regressions
 
-- **The built `.exe` has blank Windows file properties** (ProductName,
-  ProductVersion, FileVersion, CompanyName). The **installer's** are correct —
-  measured on 1.8.0. `-ldflags` does not fix this: it stamps a Go variable, not
-  the Windows VERSIONINFO resource.
+- **The `.exe` built by Wails v2 (up to 2.10.2) had blank Windows file
+  properties** (ProductName, ProductVersion, FileVersion, CompanyName). The v3
+  build embeds them from `build/config.yml` (measured on the first v3 build:
+  `Autoreas Bridge` / `2.10.2` / `disble`), and `build-windows.yml` now reads
+  `ProductVersion` back from both the exe and the installer. `-ldflags` never
+  fixed this: it stamps a Go variable, not the Windows VERSIONINFO resource.
 - **SmartScreen warns on every download** — *"isn't commonly downloaded"*. That
   is a reputation warning, not a detection. The artifacts are unsigned.
 - **The Linux packaging metadata still declares the project proprietary.**

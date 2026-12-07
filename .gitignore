@@ -31,3 +31,11 @@ opencode.json
 
 # Nested git worktrees are other checkouts; keep them out of the index and the gates.
 .worktrees/
+
+# Wails v3 build outputs. build/.generated is `wails3 task windows:assets` scratch (file
+# properties, manifest, installer defines derived from build/config.yml); wails_tools.nsh is its
+# copy beside project.nsi; the syso is a transient link resource the Windows build removes.
+build/.generated/
+build/windows/nsis/wails_tools.nsh
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+*.syso
