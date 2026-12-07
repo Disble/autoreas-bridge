@@ -14,6 +14,8 @@ called out explicitly under its release.
 
 ## [Unreleased]
 
+## [2.11.0] — 2026-12-07
+
 ### Changed
 
 - Bridge now runs on Wails v3.1.0. The Windows executable also carries file properties (product version and company). Nothing else changes for you: the window, tray, notifications and installer behave as before.
