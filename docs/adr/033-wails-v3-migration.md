@@ -42,7 +42,9 @@ package, `wailsjs/`, `window.go` or `window.runtime`.
   reports "no selection", as before.
 - **Dev retry: 4 attempts.** Under `wails3 dev` the v3 proxy already retries a refused dial for about
   2.45 s. The asset retry in `asset_dev_retry.go` keeps its ten-second bound with 4 attempts (v2: 40)
-  and reads the dev server from `FRONTEND_DEVSERVER_URL`.
+  and reads the dev server from `FRONTEND_DEVSERVER_URL`. The proxy dials `localhost` over tcp4 only
+  (`internal/assetserver/build_dev.go`), while Vite on `localhost` can bind `[::1]` alone, which left
+  the dev window on a permanent HTTP 502; the dev task starts Vite with `--host 127.0.0.1`.
 - **Single instance** keeps the same lock id derivation; the second launch surfaces the running window.
 
 ### Frontend

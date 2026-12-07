@@ -50,4 +50,6 @@ tasks:
       - task: generate:bindings
     dir: frontend
     cmds:
-      - bun run dev --port {{.VITE_PORT}} --strictPort
+      # IPv4 on purpose: the Wails v3 dev proxy dials localhost over tcp4 only
+      # (internal/assetserver/build_dev.go), and Vite on "localhost" can bind [::1] alone.
+      - bun run dev --host 127.0.0.1 --port {{.VITE_PORT}} --strictPort

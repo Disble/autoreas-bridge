@@ -19,8 +19,8 @@
   split is why the application menu showed the right icon while the store did
   not: two different lookups, and only one of them was satisfied.
 
-  @VERSION@ and @DATE@ are substituted at build time from wails.json ->
-  info.productVersion, so the version stays declared in exactly one place. Do
+  @VERSION@ and @DATE@ are substituted at build time from build/config.yml ->
+  info.version, so the version stays declared in exactly one place. Do
   not hardcode a version here.
 -->
 <component type="desktop-application">
