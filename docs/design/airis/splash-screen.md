@@ -1,12 +1,14 @@
 # Airis splash screen
 
 The window shows Airis running with a bucket of popcorn while the frontend loads. It covers the
-gap between the window opening and React's first render, which is longest on a cold `wails dev`
+gap between the window opening and React's first render, which is longest on a cold `wails3 dev`
 start: the whole module graph must arrive before anything evaluates.
 
 ## Why the app is imported after `load`
 
-Wails v2 keeps the WebView2 control invisible until the page's first `NavigationCompleted`, which
+(Measured on Wails v2; the app now runs on Wails v3 (ADR-033), and this gating has not been re-measured there. Keep the `load` import: it is harmless where the gate is absent.)
+
+Wails v2 kept the WebView2 control invisible until the page's first `NavigationCompleted`, which
 fires with the `load` event (`wails/v2/internal/frontend/desktop/windows/frontend.go`,
 `navigationCompleted`). Until then the window shows only `BackgroundColour`. A static
 `<script type="module" src>` delays `load` until its whole import graph has loaded and run, so with

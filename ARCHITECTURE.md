@@ -111,7 +111,7 @@ commit lands — deterministic first, transversal by default.
 Rules live in the colocated `frontend/eslint/` module. They enforce:
 * **Delivery purity:** `App.tsx` / `app/**` cannot import Wails bindings, React hooks, or feature hooks.
 * **Global production defaults:** the architecture policy applies to production source under `frontend/src/` by default.
-* **Explicit exceptions only:** generated `wailsjs/**`, `src/**/__tests__/**`, `src/**/*.test.*`, `src/test/**`, pure re-export-only barrels with no local implementation API, and deliberately invalid lint fixtures stay outside the global documentation default or are governed by dedicated rules and harnesses.
+* **Explicit exceptions only:** generated `frontend/bindings/**`, `src/**/__tests__/**`, `src/**/*.test.*`, `src/test/**`, pure re-export-only barrels with no local implementation API, and deliberately invalid lint fixtures stay outside the global documentation default or are governed by dedicated rules and harnesses.
 * **Dumb UI:** production `.tsx` under `src/` cannot import Wails bindings or use `useEffect`/`useLayoutEffect`; delivery files keep their own narrower rule set.
 * **Hook anatomy:** every production `src/**/use-*.ts` follows `useMemo` → `useCallback` → `useEffect` ordering and ends with a `return`.
 * **Strict colocation:** no inline interfaces/types/consts/helpers/Zod in governed views, hooks, or source adapters; tests live in `__tests__/`; feature folders are `kebab-case` (`check-file`).

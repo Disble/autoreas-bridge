@@ -10,7 +10,7 @@ The installed `@heroui/react` (3.2.4 at the time of writing) exports `Typography
 - Never raw `<h1>` / `<p>` for content headings and body text.
 
 Installed code wins over docs. An older HeroUI (`3.0.2`, seen in a stale worktree) exported `Text`
-instead, and importing the wrong one broke `wails dev`. When package versions drift, check the
+instead, and importing the wrong one broke `wails3 dev`. When package versions drift, check the
 exports in the target worktree's `node_modules` before importing a component the docs mention.
 
 ## Conventions seen in shared components

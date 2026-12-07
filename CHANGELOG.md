@@ -5,14 +5,18 @@ All notable changes to Autoreas Bridge are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-The version itself is declared in exactly one place — `info.productVersion` in
-`wails.json`. An entry here without a matching bump there is a bug in the release,
+The version itself is declared in exactly one place — `info.version` in
+`build/config.yml`. An entry here without a matching bump there is a bug in the release,
 not a changelog style choice. See `.claude/skills/bridge-release/SKILL.md`.
 
 Wire contracts (REST/WS) have mobile consumers, so any wire-affecting change is
 called out explicitly under its release.
 
 ## [Unreleased]
+
+### Changed
+
+- Bridge now runs on Wails v3.1.0. The Windows executable also carries file properties (product version and company). Nothing else changes for you: the window, tray, notifications and installer behave as before.
 
 ## [2.10.2] — 2026-11-20
 

@@ -2,7 +2,7 @@
 // PR4b/Phase 6). Service.RunOnce is the single entry point invoked by both the schedule.Scheduler
 // (trigger="scheduled") and a manual Wails-triggered check (trigger="manual"). It wires together
 // every port this package and its siblings (sites, jdownloader, filesystem) define, but is itself
-// Wails-free (depguard confines wailsapp/wails/v2 to the composition root, app.go).
+// Wails-free (depguard confines wailsapp/wails/v3 to internal/desktop).
 //
 // Pipeline per design §5: OpenRun (provisional "running") -> read today's active animes via
 // AnimeQueryService (READ-ONLY, ADR-5) -> filter by today's Spanish weekday -> per-anime fan-out

@@ -1,9 +1,9 @@
 ---
 name: frontend-render-smoke
-description: "Debug a blank or non-rendering Wails window, and verify the production frontend bundle actually paints. Use when the built app opens to an empty window, when a change could stop the UI mounting, when adding a route, or before claiming a build works. Keywords: blank window, white screen, empty window, does not render, WebView2, headless Edge, dump-dom, render smoke, wails build, smoke test."
+description: "Debug a blank or non-rendering Wails window, and verify the production frontend bundle actually paints. Use when the built app opens to an empty window, when a change could stop the UI mounting, when adding a route, or before claiming a build works. Keywords: blank window, white screen, empty window, does not render, WebView2, headless Edge, dump-dom, render smoke, wails3 build, smoke test."
 metadata:
   author: autoreas-bridge
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Debugging a blank Wails window
@@ -59,11 +59,11 @@ bun --cwd="frontend" run render:smoke
 
 | Approach | Why it fails |
 |---|---|
-| `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` | Wails overrides it. No CDP port ever opens. |
-| `windows.Options{AdditionalBrowserArgs: ...}` | **Does not exist in Wails v2.12.0** — it is a v3 field. Confirmed against the module cache. |
+| `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` | Wails v2 overrode it and no CDP port opened; not re-measured on v3. |
+| `application.Options{Windows: {AdditionalBrowserArgs: ...}}` | Exists in Wails v3, but it is compiled into the app: a debugging port would ship in the binary, and the smoke must not need an app build. |
 | jsdom against `dist/` | jsdom 29 removed `ResourceLoader`, cannot execute `<script type="module">`, and lacks `ResizeObserver`/`getAnimations`. It throws for reasons a real browser never would. |
-| `wails build -devtools` | Works, but needs a human to right-click → Inspect. Not automatable. |
-| `wails dev` log | Frontend console errors do **not** reach stdout. The `WebView2Process failed with kind 1/4/6` lines are the *teardown* sequence when the process is killed — check the timestamp before treating them as a crash. |
+| `wails3 build DEV=true` (devtools are on in builds without the `production` tag) | Works, but needs a human to right-click → Inspect. Not automatable. |
+| `wails3 dev` log | Frontend console errors do **not** reach stdout. The `WebView2Process failed with kind 1/4/6` lines are the *teardown* sequence when the process is killed — check the timestamp before treating them as a crash. |
 
 ## Reading a failure
 

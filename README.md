@@ -7,7 +7,7 @@
 [![Release](https://img.shields.io/github/v/release/Disble/autoreas-bridge?label=release&color=2f81f7)](https://github.com/Disble/autoreas-bridge/releases/latest)
 [![Release workflow](https://github.com/Disble/autoreas-bridge/actions/workflows/release.yml/badge.svg)](https://github.com/Disble/autoreas-bridge/actions/workflows/release.yml)
 [![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](https://go.dev)
-[![Wails](https://img.shields.io/badge/Wails-v2-DF0000)](https://wails.io)
+[![Wails](https://img.shields.io/badge/Wails-v3-DF0000)](https://wails.io)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)](#installation)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -171,7 +171,7 @@ need to attach a proxy when a phone misbehaves.
 | Layer | Technology | Why |
 | --- | --- | --- |
 | **Language (backend)** | [Go 1.27](https://go.dev) | Single static binary, first-class concurrency for the event bus and download workers. |
-| **Desktop shell** | [Wails v2](https://wails.io) (`v2.15.0`) | Native webview instead of a bundled Chromium — a fraction of an Electron install. |
+| **Desktop shell** | [Wails v3](https://wails.io) (`v3.1.0`) | Native webview instead of a bundled Chromium — a fraction of an Electron install. |
 | **Database** | SQLite via [`modernc.org/sqlite`](https://pkg.go.dev/modernc.org/sqlite) | Pure-Go, **cgo-free**, so the app cross-compiles without a C toolchain. WAL mode + `busy_timeout` for concurrent writers. |
 | **Transport** | `net/http` + [gorilla/websocket](https://github.com/gorilla/websocket) | REST for commands, WebSocket for live push to paired devices. |
 | **Download engine** | [jdownloader-go](https://github.com/Disble/jdownloader-go) | Drives JDownloader through the My.JDownloader API. |
@@ -240,11 +240,11 @@ up by copying that file, or use the in-app backup export.
 | --- | --- | --- |
 | [Go](https://go.dev/dl/) | 1.27+ | Matches the `go` directive in `go.mod`. |
 | [Bun](https://bun.sh/) | 1.3+ | Node.js works too, but the scripts and lockfile assume Bun. |
-| [Wails CLI](https://wails.io/docs/gettingstarted/installation) | v2 | **Not optional** — see below. |
+| [Wails CLI](https://wails.io) (`wails3`) | v3.1.0 | **Not optional** — see below. |
 | Platform SDK | — | Windows: WebView2 runtime (preinstalled on Windows 11). Linux: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`. |
 
 > [!IMPORTANT]
-> The Wails CLI is required even for frontend-only work. `frontend/wailsjs/`
+> The Wails CLI is required even for frontend-only work. `frontend/bindings/`
 > holds the generated TypeScript bindings for every bound Go method, it is not
 > tracked in git, and many frontend files import from it. `bun install`
 > regenerates it through a postinstall hook — but without the CLI on your
@@ -257,17 +257,17 @@ git clone git@github.com:Disble/autoreas-bridge.git
 cd autoreas-bridge
 
 go mod download
-bun --cwd="frontend" install    # also generates frontend/wailsjs/
+bun --cwd="frontend" install    # also generates frontend/bindings/
 ```
 
 ### Development
 
 ```bash
-wails dev
+wails3 dev
 ```
 
 This starts a Vite dev server with hot reload for the frontend alongside the Go
-backend. A browser-based inspector is available at `http://localhost:34115`.
+backend. Vite listens on port 9245 (`WAILS_VITE_PORT` overrides it).
 
 After changing a **bound Go method**, regenerate the bindings so the frontend
 sees the new signature:
@@ -276,14 +276,14 @@ sees the new signature:
 bun --cwd="frontend" run generate:bindings
 ```
 
-`wails dev` and `wails build` regenerate them too; the script exists for when you
+`wails3 dev` and `wails3 build` regenerate them too; the script exists for when you
 are working on the frontend alone.
 
 ### Production build
 
 ```bash
-wails build            # binary into build/bin/
-wails build -nsis      # Windows: also produce the NSIS installer
+wails3 build           # binary into build/bin/
+wails3 package         # build + package: the NSIS installer on Windows
 ```
 
 A local build is a rehearsal for smoke-testing. Actual releases ship through CI:
@@ -338,7 +338,7 @@ The API consumed by the companion mobile app is documented in
 
 ```text
 autoreas-bridge/
-├── main.go                  # Entry point only: //go:embed frontend/dist + wails.Run
+├── main.go                  # Entry point only: //go:embed frontend/dist + desktop.Run
 ├── cmd/
 │   └── autoreas-request-mcp/  # Read-only MCP sidecar over captured requests
 ├── internal/                # Hexagonal core — no Wails runtime below this line except desktop/
@@ -521,7 +521,7 @@ both platforms, runs a set of release-blocking guards, and publishes a GitHub
 Release whose notes are the matching `CHANGELOG.md` section.
 
 ```bash
-# On dev: bump wails.json -> info.productVersion, update CHANGELOG.md, commit.
+# On dev: bump build/config.yml -> info.version, update CHANGELOG.md, commit.
 # Then:
 git checkout main && git merge dev && git push
 git tag vX.Y.Z && git push origin refs/tags/vX.Y.Z
