@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useIsolatedWailsRuntime } from '../../__tests__/bridge-runtime-source.test-support';
+import { codedBindingFailure, installWailsHost } from '../../../test/wails-host.test-support';
 
 /** One catalog row as the anime module's strict `getAnimes` answers it. */
 const FRIEREN_ROW = { id: 'anime-1', name: 'Frieren' } as never;
@@ -64,15 +65,11 @@ describe('createAnimeEditorSource', () => {
   });
 
   it('rejects every call with the module failure the binding rejected with', async () => {
-    const failed = () => vi.fn().mockRejectedValue(new Error('{"code":"failed_precondition","message":"anime: db closed"}'));
-    window.go = {
-      desktop: {
-        App: {
+    const failed = () => vi.fn().mockRejectedValue(codedBindingFailure('failed_precondition', 'anime: db closed'));
+    installWailsHost({
           GetAnimeEditorRecord: failed(), SaveAnimeEditor: failed(), DeactivateAnime: failed(),
           GetAnimeEditorScheduleBoard: failed(), ApplyAnimeEditorSchedule: failed(), CreateAnime: failed(),
-        },
-      },
-    } as never;
+    });
 
     for (const call of callEveryEditorBinding(await importEditorSource())) {
       await expect(call).rejects.toMatchObject({ name: 'BridgeError', code: 'failed_precondition', message: 'anime: db closed' });
@@ -143,17 +140,14 @@ describe('createAnimeEditorSource', () => {
     const boardPromise = source.getAnimeEditorScheduleBoard('anime-1');
     const applyPromise = source.applyAnimeEditorSchedule({ boardModifiedAt: 123, entries: [] });
 
-    window.go = {
-      desktop: {
-        App: {
+    installWailsHost({
           ApplyAnimeEditorSchedule: applyBoardMock,
           DeactivateAnime: deactivateAnimeMock,
           GetAnimeEditorRecord: getAnimeEditorRecordMock,
           GetAnimeEditorScheduleBoard: getBoardMock,
           SaveAnimeEditor: saveAnimeEditorMock,
-        },
-      },
-    } as never;
+
+    });
 
     await vi.advanceTimersByTimeAsync(WAILS_BINDINGS_POLL_MS);
 
@@ -206,7 +200,7 @@ describe('createAnimeEditorSource', () => {
       ],
     });
 
-    window.go = { desktop: { App: { ApplyAnimeEditorSchedule: applyBoardMock } } } as never;
+    installWailsHost({ ApplyAnimeEditorSchedule: applyBoardMock });
 
     await vi.advanceTimersByTimeAsync(WAILS_BINDINGS_POLL_MS);
 
@@ -257,7 +251,7 @@ describe('createAnimeEditorSource', () => {
 
     const recordPromise = source.getAnimeEditorRecord('anime-1');
 
-    window.go = { desktop: { App: { GetAnimeEditorRecord: getAnimeEditorRecordMock } } } as never;
+    installWailsHost({ GetAnimeEditorRecord: getAnimeEditorRecordMock });
 
     await vi.advanceTimersByTimeAsync(WAILS_BINDINGS_POLL_MS);
 
@@ -301,7 +295,7 @@ describe('createAnimeEditorSource', () => {
       ],
     });
 
-    window.go = { desktop: { App: { CreateAnime: createAnimeMock } } } as never;
+    installWailsHost({ CreateAnime: createAnimeMock });
 
     await vi.advanceTimersByTimeAsync(WAILS_BINDINGS_POLL_MS);
 
@@ -343,7 +337,7 @@ describe('createAnimeDesktopActionsSource', () => {
     const ok = () => vi.fn().mockResolvedValue({ status: 'ok' });
     const bindings = { OpenAnimePage: ok(), CopyAnimePage: ok(), OpenAnimeFolder: ok(), CopyAnimeFolder: ok() };
     const calls = callEveryDesktopAction(await importDesktopActionsSource());
-    window.go = { desktop: { App: bindings } } as never;
+    installWailsHost(bindings);
 
     await vi.advanceTimersByTimeAsync(WAILS_BINDINGS_POLL_MS);
 
@@ -362,8 +356,8 @@ describe('createAnimeDesktopActionsSource', () => {
   });
 
   it('rejects every action with the BridgeError the binding rejected with', async () => {
-    const missing = () => vi.fn().mockRejectedValue(new Error('{"code":"invalid_argument","message":"anime anime-1 has no folder"}'));
-    window.go = { desktop: { App: { OpenAnimePage: missing(), CopyAnimePage: missing(), OpenAnimeFolder: missing(), CopyAnimeFolder: missing() } } } as never;
+    const missing = () => vi.fn().mockRejectedValue(codedBindingFailure('invalid_argument', 'anime anime-1 has no folder'));
+    installWailsHost({ OpenAnimePage: missing(), CopyAnimePage: missing(), OpenAnimeFolder: missing(), CopyAnimeFolder: missing() });
 
     for (const call of callEveryDesktopAction(await importDesktopActionsSource())) {
       await expect(call).rejects.toMatchObject({ name: 'BridgeError', code: 'invalid_argument', message: 'anime anime-1 has no folder' });

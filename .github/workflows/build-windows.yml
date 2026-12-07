@@ -4,7 +4,7 @@
 # Called by release.yml on a `v*` tag, and runnable on its own from the Actions
 # tab so the Windows build can be proven between releases.
 #
-# The version is never typed here. `wails.json` -> info.productVersion is the
+# The version is never typed here. `build/config.yml` -> info.version is the
 # single source of truth (see .claude/skills/bridge-release/SKILL.md), and on a
 # tag build the tag has to agree with it: a mismatch fails the job before it can
 # produce an artifact a human would mistake for the tagged release.
@@ -51,9 +51,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # `wails build` runs the frontend itself through wails.json ->
-      # frontend:install / frontend:build, so Bun has to exist before the build
-      # step rather than before a frontend step -- there is no separate one.
+      # `wails3 package` runs the frontend itself (`bun install` and `bun run
+      # build` through the Taskfile), so Bun has to exist before the build step
+      # rather than before a frontend step -- there is no separate one.
       # Pinned to a commit, not the `v2` tag: a tag can be repointed at different
       # code by whoever controls the repository, which is what makes it a supply
       # chain risk (SonarQube githubactions:S7637). The comment carries the
@@ -67,26 +67,30 @@ jobs:
       # bindings and the library the app links against must be the same version.
       - name: Install the Wails CLI pinned by go.mod
         run: |
-          $version = (go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)
+          $version = (go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not $version) { throw "could not resolve github.com/wailsapp/wails/v2 from go.mod" }
+          if (-not $version) { throw "could not resolve github.com/wailsapp/wails/v3 from go.mod" }
           Write-Host "Installing the Wails CLI $version"
-          go install "github.com/wailsapp/wails/v2/cmd/wails@$version"
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@$version"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Add-Content -Path $env:GITHUB_PATH -Value (Join-Path (go env GOPATH) 'bin')
 
+      # `wails3 task version` is the one reader of build/config.yml -> info.version,
+      # the same one the build uses, so the tag check and the artifact cannot
+      # disagree about which version is declared.
       - name: Resolve the release version
         id: version
         run: |
-          $version = (Get-Content wails.json -Raw | ConvertFrom-Json).info.productVersion
-          if (-not $version) { throw "wails.json declares no info.productVersion" }
+          $version = (wails3 task version -s | Select-Object -First 1)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "build/config.yml declares no valid info.version (got '$version')" }
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
-            throw "tag $env:GITHUB_REF_NAME does not match wails.json productVersion $version (expected v$version)"
+            throw "tag $env:GITHUB_REF_NAME does not match build/config.yml version $version (expected v$version)"
           }
           Write-Host "Release version: $version"
           "version=$version" >> $env:GITHUB_OUTPUT
 
-      # `wails build -nsis` shells out to makensis. The hosted image ships NSIS,
+      # `wails3 package` shells out to makensis. The hosted image ships NSIS,
       # but not always on PATH, so this resolves it and only installs as a
       # fallback.
       - name: Ensure makensis is on PATH
@@ -114,19 +118,35 @@ jobs:
           }
           Write-Host "System tray bindings present: $files"
 
-      # bridgeVersion is stamped at link time, not read from wails.json at
+      # bridgeVersion is stamped at link time, not read from build/config.yml at
       # runtime: internal/desktop/app_backup.go declares `var bridgeVersion = "dev"`
       # and every exported backup bundle carries it, surfaced to the user in the
       # import preview. An unstamped release build labels its bundles "dev".
       #
-      # The import path is derived, never typed: `go list` fails loudly if the
-      # package moves, whereas a stale -X path links silently (ADR-018).
+      # The Taskfile (build/windows/Taskfile.yml) adds the -X flag itself, from
+      # the same version the installer gets. The import path is derived there
+      # and here, never typed: `go list` fails loudly if the package moves,
+      # whereas a stale -X path links silently (ADR-018).
       - name: Build the app and the NSIS installer
         run: |
           $pkg = (go list -f '{{.ImportPath}}' ./internal/desktop)
           if ($LASTEXITCODE -ne 0 -or -not $pkg) { throw "could not resolve the desktop package for the -X stamp" }
           "STAMP_PKG=$pkg" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          wails build -platform windows/amd64 -nsis -clean -ldflags "-X $pkg.bridgeVersion=${{ steps.version.outputs.version }}"
+          wails3 package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # The build flags are echoed into the binary's build info (the build does
+      # not use -trimpath, which would drop them), so this proves the Taskfile
+      # handed the declared version to the linker. It cannot prove the symbol
+      # resolved -- the next step does.
+      - name: Verify the build was stamped with the declared version
+        run: |
+          $info = (go version -m build/bin/autoreas-bridge.exe | Out-String)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expected = "-X $env:STAMP_PKG.bridgeVersion=${{ steps.version.outputs.version }}"
+          if (-not $info.Contains($expected)) { throw "build/bin/autoreas-bridge.exe build info does not contain $expected" }
+          if (-not $info.Contains('-tags=production')) { throw "build/bin/autoreas-bridge.exe was not built with the production tag" }
+          Write-Host "Build info carries $expected"
 
       # Reads the stamp back from a companion, NON-stripped build of the same
       # package with the same -X. Go's linker emits a `<path>.str` symbol only
@@ -147,17 +167,25 @@ jobs:
           }
           Write-Host "Stamp resolved: $env:STAMP_PKG.bridgeVersion=${{ steps.version.outputs.version }}"
 
-      # wails_tools.nsh is generated output, never hand-edited. Reading the
-      # define back proves the installer that was just built carries the version
-      # this job claims to be shipping.
+      # wails_tools.nsh is generated output from build/config.yml, never
+      # hand-edited. Reading the define back proves the installer that was just
+      # built carries the version this job claims to be shipping, and the file
+      # properties read off the built files prove the Windows resource did too
+      # (the v2 build shipped the app exe with blank properties).
       - name: Verify the generated installer declares the same version
         run: |
-          $expected = '!define INFO_PRODUCTVERSION "${{ steps.version.outputs.version }}"'
-          $tools = 'build/windows/installer/wails_tools.nsh'
+          $version = '${{ steps.version.outputs.version }}'
+          $expected = '!define INFO_PRODUCTVERSION "' + $version + '"'
+          $tools = 'build/windows/nsis/wails_tools.nsh'
           if (-not (Select-String -Path $tools -SimpleMatch -Pattern $expected -Quiet)) {
             throw "$tools does not contain $expected"
           }
           Write-Host "Installer declares $expected"
+          foreach ($exe in 'build/bin/autoreas-bridge.exe', 'build/bin/autoreas-bridge-amd64-installer.exe') {
+            $found = (Get-Item $exe).VersionInfo.ProductVersion
+            if ($found -ne $version) { throw "$exe reports ProductVersion '$found', expected '$version'" }
+            Write-Host "$exe reports ProductVersion $found"
+          }
 
       # Only the installer ships. Wails still builds the bare
       # build/bin/autoreas-bridge.exe -- NSIS wraps it, and the ldflags readback

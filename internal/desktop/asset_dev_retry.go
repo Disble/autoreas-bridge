@@ -6,25 +6,26 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// frontendDevServerURLEnv is the variable `wails dev` sets on the app process to the Vite dev
+// frontendDevServerURLEnv is the variable `wails3 dev` sets on the app process to the Vite dev
 // server it proxies the window's assets to. It is empty in a production build.
-const frontendDevServerURLEnv = "frontenddevserverurl"
+const frontendDevServerURLEnv = "FRONTEND_DEVSERVER_URL"
 
 // devAssetRetryAttempts and devAssetRetryDelay bound how long one window request waits for an
-// unreachable Vite dev server: 40 attempts 250 ms apart, about ten seconds.
+// unreachable Vite dev server to about ten seconds: each attempt already includes the Wails proxy's
+// own retry of a refused dial (50 tries 50 ms apart, about 2.5 s), so 4 attempts 250 ms apart.
 const (
-	devAssetRetryAttempts = 40
+	devAssetRetryAttempts = 4
 	devAssetRetryDelay    = 250 * time.Millisecond
 )
 
-// assetServerMiddleware returns the asset-server middleware for this process: under `wails dev`,
+// assetServerMiddleware returns the asset-server middleware for this process: under `wails3 dev`,
 // the retry of an unreachable Vite dev server; in a production build, none, since the assets are
 // embedded and never proxied. retryDelay spaces the retries; zero or negative means
 // devAssetRetryDelay.
-func assetServerMiddleware(getenv func(string) string, retryDelay time.Duration) assetserver.Middleware {
+func assetServerMiddleware(getenv func(string) string, retryDelay time.Duration) application.Middleware {
 	if getenv(frontendDevServerURLEnv) == "" {
 		return nil
 	}
@@ -45,7 +46,7 @@ func devAssetRetryDelayOr(delay time.Duration) time.Duration {
 // fails for good and the window keeps a broken page until it is reloaded by hand. Each attempt's
 // response is buffered and only the last one reaches the window. A protocol upgrade (Vite's HMR
 // websocket) streams, so it passes straight through, as does any non-GET request.
-func retryUnreachableDevAssets(attempts int, delay time.Duration) assetserver.Middleware {
+func retryUnreachableDevAssets(attempts int, delay time.Duration) application.Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet || isUpgradeRequest(r) {

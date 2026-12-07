@@ -76,7 +76,7 @@ func TestBuildAppOptionsGivesADataDirCopyItsOwnSingleInstanceLock(t *testing.T) 
 	lockFor := func(getenv func(string) string) string {
 		app := NewApp()
 		app.getenvFn = getenv
-		return buildAppOptions(app, embed.FS{}).SingleInstanceLock.UniqueId
+		return buildAppOptions(app, embed.FS{}).App.SingleInstance.UniqueID
 	}
 	devA := filepath.Join(t.TempDir(), "dev-a")
 	devB := filepath.Join(t.TempDir(), "dev-b")

@@ -38,7 +38,7 @@ export interface MyAnimeListDetailResultDTO {
  * (`useAnimeMetadataLookupSearch`) and selection half
  * (`useAnimeMetadataLookupSelection`) each drive one of (design D4/D7),
  * injected so a test can supply a fake instead of a real IPC round trip. No
- * production default is wired here: `wailsjs/go/desktop/App` is regenerated
+ * production default is wired here: `bindings/autoreas-bridge/internal/desktop/app` is regenerated
  * at build time and does not yet export either binding in this tree, so a
  * caller must supply a concrete adapter once one exists.
  */

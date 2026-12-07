@@ -1,16 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { contracts } from '../../../wailsjs/go/models';
+import * as contracts from '../../../bindings/autoreas-bridge/internal/api/contracts/models';
+import { codedBindingFailure, installWailsHost, resetWailsHost } from '../../test/wails-host.test-support';
 
 describe('downloads-source', () => {
   beforeEach(() => {
     vi.resetModules();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   afterEach(() => {
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   it.each([
@@ -91,20 +90,16 @@ describe('downloads-source', () => {
     const runMissedScheduleNowMock = vi.fn().mockResolvedValue({ kind: 'settled', localDate: '2026-07-26', terminalStatus: 'ok' });
     const ignoreMissedScheduleMock = vi.fn().mockResolvedValue({ kind: 'settled', localDate: '2026-07-26', settlementReason: 'ignored' });
     const setHosterPriorityMock = vi.fn().mockResolvedValue(undefined);
-    window.go = {
-      desktop: {
-        App: {
+    installWailsHost({
           GetDownloadConfig: vi.fn().mockResolvedValueOnce(config).mockResolvedValueOnce(emptyConfig),
-          CancelDownloadRun: vi.fn().mockRejectedValue(new Error('{"code":"unavailable","message":"downloads is starting"}')),
+          CancelDownloadRun: vi.fn().mockRejectedValue(codedBindingFailure('unavailable', 'downloads is starting')),
           SetHosterPriority: setHosterPriorityMock,
           GetJDStatus: getJDStatusMock,
           GetScheduleConfig: getScheduleConfigMock,
           RunMissedScheduleNow: runMissedScheduleNowMock,
           IgnoreMissedSchedule: ignoreMissedScheduleMock,
           ListDownloadRuns: listDownloadRunsMock,
-        },
-      },
-    } as never;
+    });
 
     const { createDownloadsSource } = await import('../download-runtime-source/downloads-source.helpers');
     const source = createDownloadsSource();
@@ -138,7 +133,7 @@ describe('downloads-source', () => {
           animeId: 'anime-1',
           name: 'Frieren',
           ready: false,
-          reasons: ['missing_source', 'invalid_source', 'unsupported_source', 'destination_unresolved'],
+          reasons: ['missing_source', 'invalid_source', 'unsupported_source', 'destination_unresolved'] as unknown as contracts.DownloadReadinessReason[],
           scheduledToday: true,
         },
       ],
@@ -148,7 +143,7 @@ describe('downloads-source', () => {
     };
     const queryError = new Error('catalog unavailable');
     const listDownloadReadinessMock = vi.fn().mockResolvedValueOnce(snapshot).mockRejectedValueOnce(queryError);
-    window.go = { desktop: { App: { ListDownloadReadiness: listDownloadReadinessMock } } } as never;
+    installWailsHost({ ListDownloadReadiness: listDownloadReadinessMock });
 
     const { createDownloadsSource } = await import('../download-runtime-source/downloads-source.helpers');
     const source = createDownloadsSource();
@@ -166,7 +161,7 @@ describe('downloads-source', () => {
           animeId: 'anime-1',
           name: 'Frieren',
           ready: false,
-          reasons: ['missing_source', 'invalid_source', 'unsupported_source', 'destination_unresolved'],
+          reasons: ['missing_source', 'invalid_source', 'unsupported_source', 'destination_unresolved'] as unknown as contracts.DownloadReadinessReason[],
           scheduledToday: true,
         },
       ],
@@ -183,7 +178,7 @@ describe('downloads-source', () => {
           animeId: 'anime-1',
           name: 'Frieren',
           ready: false,
-          reasons: ['missing_source', 'invalid_source', 'unsupported_source', 'destination_unresolved'],
+          reasons: ['missing_source', 'invalid_source', 'unsupported_source', 'destination_unresolved'] as unknown as contracts.DownloadReadinessReason[],
           scheduledToday: true,
         },
       ],
@@ -197,7 +192,7 @@ describe('downloads-source', () => {
     expect(() =>
       mapDownloadReadinessSnapshot(
         new contracts.DownloadReadinessSnapshot({
-          items: [{ animeId: 'anime-1', name: 'Frieren', ready: false, reasons: ['unknown_reason'], scheduledToday: false }],
+          items: [{ animeId: 'anime-1', name: 'Frieren', ready: false, reasons: ['unknown_reason'] as unknown as contracts.DownloadReadinessReason[], scheduledToday: false }],
           scheduledTotal: 0,
           scheduledReady: 0,
           scheduledBlocked: 0,
@@ -209,15 +204,13 @@ describe('downloads-source', () => {
 
   it('forwards SetEpisodeRenameEnabled and passes its refusal through as a rejection', async () => {
     const setEpisodeRenameEnabled = vi.fn().mockResolvedValue(undefined);
-    window.go = { desktop: { App: { SetEpisodeRenameEnabled: setEpisodeRenameEnabled } } } as never;
+    installWailsHost({ SetEpisodeRenameEnabled: setEpisodeRenameEnabled });
     const { createDownloadsSource } = await import('../download-runtime-source/downloads-source.helpers');
 
     await expect(createDownloadsSource().setEpisodeRenameEnabled(true)).resolves.toBeUndefined();
     expect(setEpisodeRenameEnabled).toHaveBeenCalledWith(true);
 
-    window.go = {
-      desktop: { App: { SetEpisodeRenameEnabled: vi.fn().mockRejectedValue(new Error('{"code":"unavailable","message":"settings is starting"}')) } },
-    } as never;
+    installWailsHost({ SetEpisodeRenameEnabled: vi.fn().mockRejectedValue(codedBindingFailure('unavailable', 'settings is starting')) });
     await expect(createDownloadsSource().setEpisodeRenameEnabled(true)).rejects.toMatchObject({ code: 'unavailable', message: 'settings is starting' });
   });
 });

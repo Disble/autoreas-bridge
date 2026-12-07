@@ -1,6 +1,7 @@
 # ADR-018 — The desktop shell lives in `internal/desktop`, not the repository root
 
 **Status:** Accepted
+**Amended:** 2026-12-07 by ADR-033 (Wails v3: the package layout holds; `wails.json`, `wails build`, `wails.Run` and `window.go` below describe the Wails v2 setup of 2026-09-02)
 **Date:** 2026-09-02
 **Supersedes the root-as-composition-root doctrine in** `ARCHITECTURE.md` (line 130 before this
 change) and `docs/architecture.md`.
@@ -32,7 +33,7 @@ frontend imports it in production.
 ## Decision
 
 Move all 103 non-entry files to **`internal/desktop`** (`package desktop`). The root keeps `main.go`
-and nothing else: the `//go:embed`, `var assets`, and `wails.Run(desktop.Options(assets))`.
+and nothing else: the `//go:embed`, `var assets`, and the call into the desktop shell (`wails.Run(desktop.Options(assets))` on Wails v2, `desktop.Run(assets)` since ADR-033).
 
 `internal/desktop` is the composition root's new address. The `wails-confined-to-edge` rule is
 **amended, not removed** — it still says "Wails only at the edge", it just names the new edge:
@@ -48,7 +49,7 @@ files:
 
 ### Why `internal/desktop` and not `cmd/bridge`
 
-One `git mv`. `wails.json` is untouched, CI is untouched, `wails build` still runs from the root, and
+One `git mv`. `wails.json` was untouched, CI was untouched, `wails build` still ran from the root (v2; on v3 the Taskfile builds the root package, ADR-033), and
 the short package name `desktop` collides with nothing in the module — which matters, because the
 binding generator uses the **short** package name as the TypeScript namespace. The zero-`.go`-in-root
 variant (the layout of Wails' own `examples/customlayout`) buys exactly one more file and costs a cwd

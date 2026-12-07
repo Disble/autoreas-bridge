@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MODULE_IDS } from '../../../shared/contracts/readiness.constants';
 import { findRepositoryFile } from '../../test-support/repository-file.test-support';
 import { toModuleReadiness } from '../readiness-source.helpers';
+import { codedBindingFailure, installWailsEvents, installWailsHost, resetWailsHost } from '../../../test/wails-host.test-support';
 
 /**
  * Finds `internal/lifecycle/modules.json`, the Go side's list of registered modules.
@@ -42,37 +43,29 @@ describe('createReadinessSource', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   /** Attaches a fake Wails runtime and GetReadiness binding; `calls` records their order. */
   function attachWails(getReadiness: () => Promise<unknown>) {
     const calls: string[] = [];
     const handlers = new Map<string, (payload: unknown) => void>();
-    window.runtime = {
-      EventsOnMultiple: vi.fn((eventName: string, callback: (payload: unknown) => void) => {
+    installWailsEvents(vi.fn((eventName: string, callback: (payload: unknown) => void) => {
         calls.push(`listen:${eventName}`);
         handlers.set(eventName, callback);
         return () => handlers.delete(eventName);
-      }),
-    } as never;
-    window.go = {
-      desktop: {
-        App: {
+      }));
+    installWailsHost({
           GetReadiness: vi.fn(() => {
             calls.push('GetReadiness');
             return getReadiness();
           }),
-        },
-      },
-    } as never;
+    });
     return { calls, handlers };
   }
 
@@ -104,7 +97,7 @@ describe('createReadinessSource', () => {
   });
 
   it.each([
-    ['a coded rejection', () => Promise.reject(new Error('{"code":"internal","message":"registry gone"}')), { code: 'internal', message: 'registry gone' }],
+    ['a coded rejection', () => Promise.reject(codedBindingFailure('internal', 'registry gone')), { code: 'internal', message: 'registry gone' }],
     ['a snapshot with an unreadable entry', () => Promise.resolve({ modules: [{ module: 'episodes', state: 'paused' }] }), { code: 'internal', message: expect.stringMatching(/\S/) }],
     ['a snapshot without modules', () => Promise.resolve({}), { code: 'internal', message: expect.stringMatching(/\S/) }],
     ['a null snapshot', () => Promise.resolve(null), { code: 'internal' }],

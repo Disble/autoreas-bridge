@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SeasonMatchingProgressWire } from '../../../shared/contracts/season.types';
+import { installWailsEvents, installWailsHost, resetWailsHost } from '../../../test/wails-host.test-support';
 
 /**
  * Builds one wire progress payload in the exact capitalized shape the desktop
@@ -27,25 +28,21 @@ describe('season matching source seam', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   it('maps the started wire payload onto the run total', async () => {
     const { createSeasonSource } = await import('../season-source.helpers');
     const handlers = new Map<string, (payload: unknown) => void>();
-    window.runtime = {
-      EventsOnMultiple: vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
+    installWailsEvents(vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
         handlers.set(eventName, callback);
         return () => undefined;
-      }),
-    } as never;
+      }));
 
     const source = createSeasonSource();
     const listener = vi.fn();
@@ -60,12 +57,10 @@ describe('season matching source seam', () => {
   it('maps one wire progress row onto the patched row shape, candidates included', async () => {
     const { createSeasonSource } = await import('../season-source.helpers');
     const handlers = new Map<string, (payload: unknown) => void>();
-    window.runtime = {
-      EventsOnMultiple: vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
+    installWailsEvents(vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
         handlers.set(eventName, callback);
         return () => undefined;
-      }),
-    } as never;
+      }));
 
     const source = createSeasonSource();
     const listener = vi.fn();
@@ -90,12 +85,10 @@ describe('season matching source seam', () => {
   it('reads a nil candidate list as empty so a matched row without candidates still patches', async () => {
     const { createSeasonSource } = await import('../season-source.helpers');
     const handlers = new Map<string, (payload: unknown) => void>();
-    window.runtime = {
-      EventsOnMultiple: vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
+    installWailsEvents(vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
         handlers.set(eventName, callback);
         return () => undefined;
-      }),
-    } as never;
+      }));
 
     const source = createSeasonSource();
     const listener = vi.fn();
@@ -110,12 +103,10 @@ describe('season matching source seam', () => {
   it('rejects a progress payload whose phase the contract does not name', async () => {
     const { createSeasonSource } = await import('../season-source.helpers');
     const handlers = new Map<string, (payload: unknown) => void>();
-    window.runtime = {
-      EventsOnMultiple: vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
+    installWailsEvents(vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
         handlers.set(eventName, callback);
         return () => undefined;
-      }),
-    } as never;
+      }));
 
     const source = createSeasonSource();
     const listener = vi.fn();
@@ -131,12 +122,10 @@ describe('season matching source seam', () => {
   it('maps the finished wire payload onto the terminal signal', async () => {
     const { createSeasonSource } = await import('../season-source.helpers');
     const handlers = new Map<string, (payload: unknown) => void>();
-    window.runtime = {
-      EventsOnMultiple: vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
+    installWailsEvents(vi.fn().mockImplementation((eventName: string, callback: (payload: unknown) => void) => {
         handlers.set(eventName, callback);
         return () => undefined;
-      }),
-    } as never;
+      }));
 
     const source = createSeasonSource();
     const listener = vi.fn();
@@ -165,7 +154,7 @@ describe('season matching source seam', () => {
   it('searches every provider through the live binding with the typed query', async () => {
     const page = { title: 'Ao Ashi Season 2', pageUrl: 'https://jkanime.net/ao-ashi-2/', provider: 'jkanime' };
     const searchMock = vi.fn().mockResolvedValue({ status: 'ok', pages: [page] });
-    window.go = { desktop: { App: { SearchSeasonProviders: searchMock } } } as never;
+    installWailsHost({ SearchSeasonProviders: searchMock });
     const { createSeasonSource } = await import('../season-source.helpers');
 
     const search = createSeasonSource().fetchProviderSearch?.('Ao Ashi');
@@ -177,7 +166,7 @@ describe('season matching source seam', () => {
 
   it('restores a discarded row through the live binding with its row id', async () => {
     const restoreMock = vi.fn().mockResolvedValue('ok');
-    window.go = { desktop: { App: { RestoreSeasonName: restoreMock } } } as never;
+    installWailsHost({ RestoreSeasonName: restoreMock });
     const { createSeasonSource } = await import('../season-source.helpers');
 
     const restore = createSeasonSource().restoreName('row-1');

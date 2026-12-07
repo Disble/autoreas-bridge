@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SeasonQuerySource, SeasonSource } from '../../shared/contracts/season.types';
+import { installWailsHost, resetWailsHost, wireFailure, withdrawWailsHost } from '../../test/wails-host.test-support';
 
 /** The coded failure exactly as Wails rejects a season binding while the module starts. */
 const SEASON_STARTING_REJECTION = '{"code":"unavailable","message":"season is starting"}';
@@ -56,19 +57,18 @@ describe('season-source', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
-  it('degrades mutators to the runtime-unavailable message without calling a missing Wails binding', async () => {
+  it('degrades mutators to the runtime-unavailable message without calling a binding when no Wails host is present', async () => {
     const createSeasonMock = vi.fn().mockResolvedValue('created');
-    window.go = { desktop: { App: { CreateSeason: createSeasonMock } } } as never;
+    installWailsHost({ CreateSeason: createSeasonMock, CloseSeason: createSeasonMock, SetSeasonAnimeMetadata: createSeasonMock, CreateSeasonAnimes: createSeasonMock });
+    withdrawWailsHost();
 
     const { createSeasonSource } = await import('../season-source/season-source.helpers');
     const { SEASON_RUNTIME_UNAVAILABLE } = await import('../season-source/season-source.constants');
@@ -105,7 +105,7 @@ describe('season-source', () => {
 
     const resultPromise = source.readSeason();
 
-    window.go = { desktop: { App: { GetSeason: getSeasonMock } } } as never;
+    installWailsHost({ GetSeason: getSeasonMock });
     await vi.advanceTimersByTimeAsync(50);
 
     await expect(resultPromise).resolves.toEqual(season);
@@ -134,17 +134,13 @@ describe('season-source', () => {
     };
     const getSnapshotMock = vi.fn().mockResolvedValue(snapshot);
     const send = vi.fn().mockResolvedValue({ pastDownloadTime: true, downloadTime: '21:00' });
-    window.go = {
-      desktop: {
-        App: {
+    installWailsHost({
           GetPastSeason: getPastSeasonMock,
           GetSeasonAnimes: getSeasonAnimesMock,
           ListSeasons: listSeasonsMock,
           GetSeasonOrderingSnapshot: getSnapshotMock,
           SendSeasonAnimesToVerHoy: send,
-        },
-      },
-    } as never;
+    });
 
     const { createSeasonSource } = await import('../season-source/season-source.helpers');
     const source = createSeasonSource();
@@ -169,7 +165,7 @@ describe('season-source', () => {
   it('forwards the create call with its rows, folders and metadata, and stores or clears one row session metadata', async () => {
     const createMock = vi.fn().mockResolvedValue('ok');
     const setMock = vi.fn().mockResolvedValue('ok');
-    window.go = { desktop: { App: { CreateSeasonAnimes: createMock, SetSeasonAnimeMetadata: setMock } } } as never;
+    installWailsHost({ CreateSeasonAnimes: createMock, SetSeasonAnimeMetadata: setMock });
 
     const { createSeasonSource } = await import('../season-source/season-source.helpers');
     const source = createSeasonSource();
@@ -212,8 +208,8 @@ describe('season-source', () => {
   });
 
   it.each(SEASON_COMMANDS)('reads %s as "ok" once it resolves and as its failure message once it rejects', async (binding, invoke) => {
-    const bindingMock = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error(SEASON_STARTING_REJECTION));
-    window.go = { desktop: { App: { [binding]: bindingMock } } } as never;
+    const bindingMock = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(wireFailure(SEASON_STARTING_REJECTION));
+    installWailsHost({ [binding]: bindingMock });
 
     const { createSeasonSource } = await import('../season-source/season-source.helpers');
     const source = createSeasonSource();
@@ -226,7 +222,7 @@ describe('season-source', () => {
   });
 
   it('reads an uncoded season refusal, which Wails rejects as a bare string, as its message', async () => {
-    window.go = { desktop: { App: { CloseSeason: vi.fn().mockRejectedValue('no active season') } } } as never;
+    installWailsHost({ CloseSeason: vi.fn().mockRejectedValue('no active season') });
 
     const { createSeasonSource } = await import('../season-source/season-source.helpers');
 
@@ -235,8 +231,8 @@ describe('season-source', () => {
 
   it.each(SEASON_QUERY_READS)('answers the %s query read with what the binding returned and rejects the coded failure it rejected with', async (binding, invoke, args) => {
     const payload = { answered: binding };
-    const bindingMock = vi.fn().mockResolvedValueOnce(payload).mockRejectedValueOnce(new Error(SEASON_STARTING_REJECTION));
-    window.go = { desktop: { App: { [binding]: bindingMock } } } as never;
+    const bindingMock = vi.fn().mockResolvedValueOnce(payload).mockRejectedValueOnce(wireFailure(SEASON_STARTING_REJECTION));
+    installWailsHost({ [binding]: bindingMock });
 
     const { createSeasonSource } = await import('../season-source/season-source.helpers');
     const source = createSeasonSource();
@@ -258,8 +254,8 @@ describe('season-source', () => {
 
   it.each(SEASON_ORDERING_QUERY_READS)('answers %s with the binding payload and rejects its coded failure', async (binding, invoke) => {
     const payload = { recorded: true, rail: [], grid: [{ animeId: 'a' }] };
-    const bindingMock = vi.fn().mockResolvedValueOnce(payload).mockRejectedValueOnce(new Error(SEASON_STARTING_REJECTION));
-    window.go = { desktop: { App: { [binding]: bindingMock } } } as never;
+    const bindingMock = vi.fn().mockResolvedValueOnce(payload).mockRejectedValueOnce(wireFailure(SEASON_STARTING_REJECTION));
+    installWailsHost({ [binding]: bindingMock });
 
     const { createSeasonSource } = await import('../season-source/season-source.helpers');
     const source = createSeasonSource();

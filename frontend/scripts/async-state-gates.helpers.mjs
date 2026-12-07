@@ -55,15 +55,32 @@ const QUERY_HELPERS =
 
 /** Failure message per rule; `{{subject}}` is the specifier or symbol that identifies the finding. */
 const MESSAGES = {
-  'no-infrastructure-import': `'{{subject}}' reaches a backend adapter from features/shared. Read and write backend data through ${QUERY_HELPERS}; only shared/query and infrastructure import infrastructure/** or wailsjs/**. ${GUIDE}`,
-  'no-window-go': `'{{subject}}' calls Wails bindings directly; only infrastructure/** touches window.go. Use ${QUERY_HELPERS}. ${GUIDE}`,
+  'no-infrastructure-import': `'{{subject}}' reaches a backend adapter from features/shared. Read and write backend data through ${QUERY_HELPERS}; only shared/query and infrastructure import infrastructure/** or the generated bindings (frontend/bindings/**). ${GUIDE}`,
+  'no-window-go': `'{{subject}}' reads the Wails host global directly; only infrastructure/** and the allow-listed host probe touch window._wails (or the retired window.go). Use ${QUERY_HELPERS}. ${GUIDE}`,
   'react-query-in-shared-query': `'{{subject}}' is imported outside shared/query. Use ${QUERY_HELPERS}, and createBridgeQueryTestWrapper (frontend/src/shared/query/test-support/bridge-query.test-support.tsx) in tests. ${GUIDE}`,
   'zustand-vanilla-allow-list': `'{{subject}}' creates a store outside the closed allow-list (ZUSTAND_VANILLA_ALLOW_LIST in frontend/scripts/async-state-gates.helpers.mjs). Server state goes through ${QUERY_HELPERS}. ${GUIDE}`,
   'no-runtime-subscription': `'{{subject}}' subscribes to a backend runtime event outside shared/query and infrastructure. Register an invalidation rule in BRIDGE_INVALIDATIONS (frontend/src/shared/query/bridge-runtime/bridge-runtime.constants.ts) and read the data with ${QUERY_HELPERS}. ${GUIDE}`,
 };
 
-/** Wails runtime subscription functions, whether imported or called. */
+/** Wails v2 runtime subscription functions, whether imported or called. */
 const EVENTS_ON_NAMES = new Set(['EventsOn', 'EventsOnce', 'EventsOnMultiple']);
+
+/** The Wails v3 runtime package, whose `Events` namespace subscribes to backend events. */
+const WAILS_RUNTIME_PACKAGE = '@wailsio/runtime';
+
+/** `Events` members of the v3 runtime that attach a listener. */
+const EVENTS_NAMESPACE_SUBSCRIBERS = new Set(['On', 'Once', 'OnMultiple']);
+
+/** Host globals only the host injects, or the retired v2 binding root; reading them is the adapters' job. */
+const HOST_GLOBAL_NAMES = new Set(['go', '_wails']);
+
+/**
+ * The closed list of non-infrastructure files allowed to read `window._wails`, each with its reason.
+ * Anything else asks the host through an infrastructure adapter.
+ */
+const HOST_GLOBAL_ALLOW_LIST = {
+  'src/shared/helpers/wails-host.helpers.ts': 'The one host probe (hasWailsHost); adapters and shared helpers ask it instead of reading the global.',
+};
 
 /** Test files may fake the boundary these rules guard, so they are out of scope. */
 const TEST_FILE = /(^|\/)(__tests__|test-support)\/|\.test(-support)?\.[cm]?[jt]sx?$|^src\/test\//u;
@@ -180,10 +197,10 @@ function resolveRelative(file, specifier) {
 /**
  * Whether a resolved import target is a backend adapter: infrastructure or the generated bindings.
  * @param {string|undefined} target Resolved posix path.
- * @returns {boolean} True for `src/infrastructure/**` and `wailsjs/**`.
+ * @returns {boolean} True for `src/infrastructure/**` and the generated bindings (`bindings/**`).
  */
 function isAdapterTarget(target) {
-  return target !== undefined && /^(src\/infrastructure|wailsjs)(\/|$)/u.test(target);
+  return target !== undefined && /^(src\/infrastructure|bindings)(\/|$)/u.test(target);
 }
 
 /**
@@ -212,7 +229,7 @@ function staticName(node) {
 /**
  * Names the runtime-event subscription a call makes, or undefined when it makes none.
  *
- * Counted: Wails `EventsOn*`; any `subscribe<Name>(...)` (the runtime source ports' naming); and a
+ * Counted: Wails `EventsOn*` and the v3 `Events.On/Once/OnMultiple`; any `subscribe<Name>(...)` (the runtime source ports' naming); and a
  * bare `.subscribe(...)` whose receiver name ends in `source` in any letter case (`pushSource.subscribe`, `source.subscribe`). Not counted:
  * a bare `.subscribe(...)` on anything else, which is how a Zustand store is subscribed.
  * @param {object} callee Callee of a CallExpression.
@@ -222,6 +239,7 @@ function subscriptionSymbol(callee) {
   /** Called function name. */
   const name = staticName(callee);
   if (name === undefined) return undefined;
+  if (callee.type === 'MemberExpression' && EVENTS_NAMESPACE_SUBSCRIBERS.has(name) && staticName(callee.object) === 'Events') return `Events.${name}`;
   if (EVENTS_ON_NAMES.has(name) || /^subscribe[A-Z0-9_]/u.test(name)) return name;
   /** Receiver name of a member call, such as `pushSource`. */
   const receiver = callee.type === 'MemberExpression' ? staticName(callee.object) : undefined;
@@ -237,7 +255,7 @@ const inInfrastructure = (file) => file.startsWith('src/infrastructure/');
 /** Which production source files each rule applies to. */
 const RULE_SCOPES = {
   'no-infrastructure-import': (file) => file.startsWith('src/features/') || (file.startsWith('src/shared/') && !inQuery(file)),
-  'no-window-go': (file) => !inInfrastructure(file),
+  'no-window-go': (file) => !inInfrastructure(file) && !Object.hasOwn(HOST_GLOBAL_ALLOW_LIST, file),
   'react-query-in-shared-query': (file) => !inQuery(file),
   'zustand-vanilla-allow-list': (file) => !Object.hasOwn(ZUSTAND_VANILLA_ALLOW_LIST, file),
   'no-runtime-subscription': (file) => !inQuery(file) && !inInfrastructure(file),
@@ -299,18 +317,18 @@ function createRule(id, begin) {
           for (const specifier of node.specifiers) {
             /** Imported binding name. */
             const imported = specifier.type === 'ImportSpecifier' ? staticName(specifier.imported) : undefined;
-            if (EVENTS_ON_NAMES.has(imported)) scope.report(specifier, { symbol: imported });
+            if (EVENTS_ON_NAMES.has(imported) || (imported === 'Events' && node.source.value === WAILS_RUNTIME_PACKAGE)) scope.report(specifier, { symbol: imported });
           }
         },
         ExportNamedDeclaration: (node) => checkSource(node.source),
         ExportAllDeclaration: (node) => checkSource(node.source),
         ImportExpression: (node) => checkSource(node.source),
         MemberExpression(node) {
-          if (id !== 'no-window-go' || staticName(node.property) !== 'go' || (node.computed && node.property.type !== 'Literal')) return;
+          if (id !== 'no-window-go' || !HOST_GLOBAL_NAMES.has(staticName(node.property)) || (node.computed && node.property.type !== 'Literal')) return;
           /** Object the property is read from. */
           const object = unwrap(node.object);
           if (object.type === 'Identifier' && (object.name === 'window' || object.name === 'globalThis')) {
-            scope.report(node, { symbol: `${object.name}.go` });
+            scope.report(node, { symbol: `${object.name}.${staticName(node.property)}` });
           }
         },
         CallExpression(node) {

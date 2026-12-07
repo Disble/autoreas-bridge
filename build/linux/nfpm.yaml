@@ -13,7 +13,7 @@
 # because that is what a user types.
 #
 # ${VERSION} is expanded from the environment by nfpm; the workflow sets it from
-# wails.json -> info.productVersion, which stays the single source of the version.
+# build/config.yml -> info.version, which stays the single source of the version.
 name: autoreas-bridge
 arch: amd64
 platform: linux

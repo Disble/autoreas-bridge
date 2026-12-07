@@ -1,7 +1,7 @@
 # Desktop shell — overview
 
 `internal/desktop` is the desktop shell and the composition root of the Bridge. It starts the app
-under Wails, owns the system tray and auto-start, wires every bounded context into the services the
+under Wails v3, owns the system tray and auto-start, wires every bounded context into the services the
 bindings call, and is the only package under `internal/` allowed to import the Wails runtime
 (ADR-018). It is also a driving adapter: the frontend reaches Go only through the exported methods of
 `App` (the bindings) and hears from Go only through the events this package emits. Since ADR-032 it
@@ -15,22 +15,24 @@ For module readiness, failure codes and the `shared/query` layer the frontend re
 
 - Owns: the `App` struct and its bindings; the startup and shutdown order; the system tray, window
   and auto-start; the module readiness registry's writer and the module handles; the mapping of
-  binding failures to codes (`options.App.ErrorFormatter`); the events forwarded to the WebView.
+  binding failures to codes (`application.Options.MarshalError`); the events forwarded to the WebView.
 - Does not own: domain rules and state (each bounded context under `internal/`, for example
   `contexts/anime/overview.md`, `contexts/downloads/overview.md`, `contexts/observability/overview.md`);
   the HTTP/WebSocket API for mobile (`internal/api`, `internal/realtime`), which it only constructs
-  and starts; the embedded frontend bundle and `wails.Run`, which stay in the root `main.go`.
+  and starts; the embedded frontend bundle, which stays in the root `main.go`.
 
 ## Package map
 
 | Package | Role |
 |---|---|
-| `main.go` (repository root) | embeds `frontend/dist`, serves the `internal/cfclearance` solver mode, calls `wails.Run(desktop.Options(assets))` |
-| `internal/desktop/options.go` | builds `options.App`: startup, shutdown, single-instance lock, `ErrorFormatter`, `Bind: app`, and under `wails dev` the asset retry of an unreachable Vite (`asset_dev_retry.go`: 40 attempts spaced by `App.assetRetryDelay`, 250 ms when unset, which is what `NewApp` leaves) |
+| `main.go` (repository root) | embeds `frontend/dist`, serves the `internal/cfclearance` solver mode, calls `desktop.Run(assets)` |
+| `internal/desktop/options.go` | builds `ShellOptions`: the `application.Options` (the `App` as the bound service and `appLifecycle` as a second one, single-instance lock, `MarshalError`, embedded assets and, under `wails3 dev`, the asset retry of an unreachable Vite: `asset_dev_retry.go`, 4 attempts spaced by `App.assetRetryDelay`, 250 ms when unset, which is what `NewApp` leaves, each after the Wails proxy's own ~2.5 s retry) and the hidden main window `main` |
+| `internal/desktop/shell.go` | `Run` (creates the application and the window, registers `hideOnClose`) and `appLifecycle`, the service whose `ServiceStartup`/`ServiceShutdown` run `startup`/`shutdown`; it is separate because every exported `App` method is a binding |
+| `internal/desktop/wails_runtime.go` | the Wails-backed defaults of the runtime seams (emit, window, quit, browser, clipboard, dialogs), the main-window lookup, and `dialogSelection` (a dismissed dialog is no selection) |
 | `internal/desktop/app.go` | the `App` struct, `NewApp`, `startup`, `shutdown`, window and quit hooks |
 | `internal/desktop/app_defaults.go` | default constructors for every injectable seam (tests replace them) |
 | `internal/desktop/app_startup_runtime.go`, `app_runtime_services.go` | the wiring steps `startup` runs, and the `register*RuntimeEventBridge` functions |
-| `internal/desktop/app_readiness.go` | module ids, the module set and its handles (`shell`, `backup`, `episodes`, `anime`, `api`, `sync`, `devices`, `settings`, `observability`, `notifications`, `season`), readiness settling, `GetReadiness`, the `bridge.readiness` bridge, `formatBindingError` |
+| `internal/desktop/app_readiness.go` | module ids, the module set and its handles (`shell`, `backup`, `episodes`, `anime`, `api`, `sync`, `devices`, `settings`, `observability`, `notifications`, `season`), readiness settling, `GetReadiness`, the `bridge.readiness` bridge, `marshalBindingError` |
 | `internal/desktop/app_<context>*.go` | bindings grouped by the context they serve (anime, episodes, season, downloads, notifications, activity, backup, preferences, devices) |
 | `internal/lifecycle` | readiness registry (`Registry`, read side) and its `Writer`; no Wails import |
 | `internal/modules` | typed module handles (`Handle[S]`) and the always-ready `Shell` handle; no Wails import |
@@ -41,12 +43,16 @@ Measured on `feat/async-state-standard`: 69 non-test files in `internal/desktop`
 
 ## Ports and adapters
 
-- Driving: Wails calls the bindings (every exported `App` method, `Bind: []any{app}` in
-  `options.go`) and the lifecycle hooks `startup`, `shutdown` and `onSecondInstanceLaunch`. The tray
-  calls `openMainWindow` and `requestQuit`.
+- Driving: Wails calls the bindings (every exported `App` method, `application.NewService(app)` in
+  `options.go`), the `appLifecycle` service (`ServiceStartup` → `startup`, `ServiceShutdown` →
+  `shutdown`), and `onSecondInstanceLaunch`. Closing the window runs `hideOnClose` (hide, cancel the
+  close); `Quit` destroys the window without it. The tray calls `openMainWindow` and `requestQuit`.
+  Wails cancels the startup context on shutdown, so `shutdown` runs on `context.WithoutCancel` of it
+  and the HTTP server and event queues still drain.
 - Driven: the services of each bounded context, held today as `App` fields; the Wails runtime
-  through the injected functions `emitFn`, `hideWindow`, `showWindow`, `quitApp`, `openURL` and the
-  file pickers; the system tray (`tray.Manager`); the Windows Run key (`autoStartReconciler`).
+  through the injected functions `emitFn`, `hideWindow`, `showWindow`, `unminimiseWindow`, `quitApp`,
+  `openURL`, `copyText` and the file pickers, whose defaults (`wails_runtime.go`) reach the running
+  application through `application.Get()` and the window named `main`; the system tray (`tray.Manager`); the Windows Run key (`autoStartReconciler`).
 - Target shape (ADR-032 §3): a binding reaches its services only through
   `a.modules.<context>.Use(func(services) (T, error))`. The mechanism exists (`internal/modules`
   package documentation says how to create a handle); domain modules move their services into a
@@ -107,14 +113,14 @@ then settles at the step that wires it:
   failures (`TestEpisodeReadsFollowTheEpisodesModule`). Bindings build
   `invalid_argument`, `not_found` and `internal` with `apperr`; domains keep their sentinel errors.
 - Outcomes (`applied`, `no_op`, `conflict`) are successful results, never error codes.
-- `formatBindingError` sends a coded failure as the JSON string `{"code":"…","message":"…"}`; any
-  other error keeps its plain message, so legacy bindings answer exactly as before. The Wails v2.15
-  dispatcher puts the formatter's value in the call's `error` field and the runtime rejects with
-  `new Error(thatString)`; the dispatcher is internal to Wails, so the tests pin the formatter taken
-  from the real `Options` value.
+- `marshalBindingError` returns a coded failure as the JSON `{"code":"…","message":"…"}`; for any
+  other error it returns nil and Wails falls back to its default. Wails v3.1 puts that JSON in the
+  `cause` of the call error (`pkg/application/bindings.go`, `CallError{message, cause, kind}`), whose
+  `message` is the error's text, and the runtime rejects with an error carrying that cause. The tests
+  pin the marshaler taken from the real `Options` value.
 - `TestProductionStartupGatesTheEpisodeSchedule` builds the App as `main` does (`Options` →
   `NewApp`) over a temporary data directory and runs the real `startup`: `GetEpisodeSchedule` called
-  before startup and again after the service is bound but before `episodes` is ready rejects with
+  before `ServiceStartup` and again after the service is bound but before `episodes` is ready rejects with
   `{"code":"unavailable","message":"episodes is starting"}`, and the `episodes` → `ready` transition
   reaches `bridge.readiness`. `NewApp` sets the event bus before anything can build the module set,
   and `startup` never replaces it, so the registry built on first use publishes on the bus the
@@ -134,7 +140,9 @@ then settles at the step that wires it:
   starts and after they failed; `TestShellBindingsNeverWaitForAModule` does the same for the
   pickers, the MyAnimeList lookups and the JDownloader limit, and
   `TestPickersAnswerCancelPathOrInternal` pins a cancelled dialog (`""`), a failing one and a
-  missing picker (`internal`).
+  missing picker (`internal`). `TestDialogSelectionTreatsACancelAsNoSelection` pins the real
+  dialogs' side: Wails v3 returns `cancelled by user` from a dismissed Windows dialog, which
+  `dialogSelection` turns into `""`.
 
 ## Events
 
@@ -175,11 +183,34 @@ memory and starts over with every process.
 
 ## Frontend
 
-- The bindings are generated into `frontend/wailsjs/go/desktop/App` (untracked; `generate:bindings`).
-  `frontend/src/infrastructure/**` calls them, through `invokeGoBinding`
+- The bindings are generated by `wails3 generate bindings` into `frontend/bindings/` (untracked, one
+  folder per Go import path; `generate:bindings`, also run by `postinstall`).
+  `frontend/bindings/autoreas-bridge/internal/desktop/app.ts` holds the 121 `App` functions and the
+  `models.ts` beside it (and under `api/contracts`, `observability/*`, `anime`, `season`) the DTO
+  classes, with `createFrom`. `frontend/src/infrastructure/**` calls them, through `invokeGoBinding`
   (`frontend/src/infrastructure/wails-bindings.helpers.ts`). No feature or shared file imports
   generated code; `frontend/async-state-baseline.json` holds 0 entries
-  (`../../cross-cutting/async-state.md`, "Known drift").
+  (`../../cross-cutting/async-state.md`, "Known drift"). A call is an HTTP POST to `/wails/runtime`
+  from `@wailsio/runtime` (exact version `3.1.0`, the Wails version), so a binding is callable as soon
+  as the page is served; v3 has no `window.go` and no `window.runtime`.
+- Host detection: `hasWailsHost()` (`frontend/src/shared/helpers/wails-host.helpers.ts`) is true once
+  `window._wails.environment` exists. The host injects it after navigation completes (`runtime.Core`:
+  `{ OS, Arch, Debug }`); the runtime package only creates an empty `window._wails`, so that object
+  proves nothing. `invokeGoBinding` and `createRuntimeSubscription` wait for it up to
+  `WAILS_BINDINGS_TIMEOUT_MS` (5 s) and otherwise take the adapter's explicit fallback, which is what
+  tests, a plain browser and `render:smoke` get. `openInDefaultBrowser` opens `Browser.OpenURL` only
+  with a host.
+- Events: `onWailsEvent` (`wails-bindings.helpers.ts`) wraps `Events.On` and hands the listener the
+  `WailsEvent.data`, the single argument every Go emit passes.
+- Coded failures: a failed call rejects with an error whose `message` is the Go error text and whose
+  `cause` is the `marshalBindingError` JSON; `parseBridgeError`
+  (`infrastructure/bridge-error/bridge-error.helpers.ts`) reads `cause.code` / `cause.message` and maps
+  everything else to `internal` with the message.
+- Type seams: the generator types a Go pointer field `T | null`; `narrowBinding` and
+  `toStringRecord` in `wails-bindings.helpers.ts` keep the contracts' optionality where they differ.
+- Tests: `src/test/setup.ts` mocks the `desktop/app` module and `vite.config.ts` aliases
+  `@wailsio/runtime` to `src/test/wails-runtime.stub.ts`; `installWailsHost`, `installWailsEvents` and
+  `installWailsBrowser` (`src/test/wails-host.test-support.ts`) are the one seam standing in for the host.
 - Event subscriptions live in the runtime sources under `frontend/src/infrastructure/*-source/`
   (`createRuntimeSubscription`), the `activity.recorder` stream included
   (`infrastructure/activity-recorder-source/`, the `ActivityRecorderSource` port in
@@ -207,8 +238,8 @@ memory and starts over with every process.
 
 | Trigger | Entry |
 |---|---|
-| Process start | `main.go` → `desktop.Options` → `App.startup` (`internal/desktop/app.go`) |
-| Process exit | `App.shutdown` (`internal/desktop/app.go`) |
+| Process start | `main.go` → `desktop.Run` → `application.New` → `appLifecycle.ServiceStartup` → `App.startup` (`internal/desktop/shell.go`, `app.go`) |
+| Process exit | `appLifecycle.ServiceShutdown` → `App.shutdown` (`internal/desktop/shell.go`, `app.go`) |
 | Second launch | `App.onSecondInstanceLaunch` (`internal/desktop/app.go`) |
 | Readiness | `internal/desktop/app_readiness.go` `GetReadiness`, event `bridge.readiness` |
 | Today schedule and day badges | `internal/desktop/app_runtime.go` `GetEpisodeSchedule`, `GetEpisodeDayCounts` (handle `episodes`) |

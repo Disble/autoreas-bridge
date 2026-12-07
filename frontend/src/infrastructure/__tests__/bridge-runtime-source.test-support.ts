@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, vi } from 'vitest';
+import { resetWailsHost } from '../../test/wails-host.test-support';
 
 /**
- * Installs the Wails runtime isolation every infrastructure adapter suite
- * needs: a fresh module registry and fake timers per test, with `window.go`
- * and `window.runtime` deleted before and after so no test observes bindings
- * another test injected.
+ * Installs the Wails host isolation every infrastructure adapter suite
+ * needs: a fresh module registry and fake timers per test, with the stubbed
+ * host reset before and after so no test observes bindings another test
+ * installed.
  *
  * Call it as the first statement inside a `describe` block. The module
  * registry reset is why each test imports its adapter's `*.helpers` module
@@ -17,13 +18,11 @@ export function useIsolatedWailsRuntime(): void {
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 }

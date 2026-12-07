@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useIsolatedWailsRuntime } from './bridge-runtime-source.test-support';
+import { installWailsHost, wireFailure } from '../../test/wails-host.test-support';
 
 /** A coded failure exactly as the desktop error formatter sends it. */
 const codedFailure = '{"code":"unavailable","message":"backup is starting"}';
@@ -13,7 +14,7 @@ describe('backup-source', () => {
     ['confirmBackupImport', 'ConfirmBackupImport'],
   ] as const)('%s rejects a coded failure with its plain message, the text the backup panels show', async (method, binding) => {
     const { backupSource } = await import('../backup-source/backup-source.helpers');
-    window.go = { desktop: { App: { [binding]: vi.fn().mockRejectedValue(new Error(codedFailure)) } } } as never;
+    installWailsHost({ [binding]: vi.fn().mockRejectedValue(wireFailure(codedFailure)) });
 
     const call = method === 'confirmBackupImport' ? backupSource.confirmBackupImport('checksum') : backupSource[method]();
 
@@ -40,7 +41,7 @@ describe('backup-source', () => {
     const getSQLiteStatus = vi.fn().mockResolvedValue('ok');
 
     const status = backupSource.getSQLiteStatus();
-    window.go = { desktop: { App: { GetSQLiteStatus: getSQLiteStatus } } } as never;
+    installWailsHost({ GetSQLiteStatus: getSQLiteStatus });
     await vi.advanceTimersByTimeAsync(WAILS_BINDINGS_POLL_MS);
 
     await expect(status).resolves.toBe('ok');
@@ -53,7 +54,7 @@ describe('backup-source', () => {
     ['ping failure', '{"code":"internal","message":"database is locked"}', 'internal', 'database is locked'],
   ])('rejects a %s GetSQLiteStatus with its code and plain message, the chip failure text', async (_label, rejection, code, message) => {
     const { backupSource } = await import('../backup-source/backup-source.helpers');
-    window.go = { desktop: { App: { GetSQLiteStatus: vi.fn().mockRejectedValue(new Error(rejection)) } } } as never;
+    installWailsHost({ GetSQLiteStatus: vi.fn().mockRejectedValue(wireFailure(rejection)) });
 
     await expect(backupSource.getSQLiteStatus()).rejects.toMatchObject({ name: 'BridgeError', code, message });
   });
@@ -76,7 +77,7 @@ describe('backup-source', () => {
     const { backupSource } = await import('../backup-source/backup-source.helpers');
     const result = { importedGroups: [], failedGroup: '', unattemptedGroups: [], restorePointPath: 'p', errorMessage: '' };
     const confirm = vi.fn().mockResolvedValue(result);
-    window.go = { desktop: { App: { ConfirmBackupImport: confirm } } } as never;
+    installWailsHost({ ConfirmBackupImport: confirm });
 
     await expect(backupSource.confirmBackupImport('checksum')).resolves.toEqual(result);
     expect(confirm).toHaveBeenCalledWith('checksum');

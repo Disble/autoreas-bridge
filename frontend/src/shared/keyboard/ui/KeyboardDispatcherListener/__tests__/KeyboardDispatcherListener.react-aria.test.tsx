@@ -6,6 +6,7 @@ import { pushKeyboardScopeFrame, resetKeyboardStore } from '../../../keyboard-sc
 import type { CommandDefinition, KeyboardScopeFrame } from '../../../keyboard.types';
 import { KeyboardDispatcherListener } from '../KeyboardDispatcherListener';
 import { BRIDGE_READINESS_GATE } from '../../../../query/bridge-runtime/bridge-runtime.constants';
+import { installWailsHost, resetWailsHost } from '../../../../../test/wails-host.test-support';
 
 /** Renders the live router location so an assertion reads where the app landed, not which function ran. */
 function LocationProbe() {
@@ -38,12 +39,12 @@ beforeEach(() => {
   // ready and GetKeymap attached, so the load resolves at once with no binding
   // poll left running; these suites are about the dispatcher, not the loader.
   vi.spyOn(BRIDGE_READINESS_GATE, 'whenReady').mockResolvedValue();
-  window.go = { desktop: { App: { GetKeymap: () => Promise.resolve('') } } } as never;
+  installWailsHost({ GetKeymap: () => Promise.resolve('') });
 });
 afterEach(() => {
   cleanup();
   resetKeyboardStore();
-  Reflect.deleteProperty(window, 'go');
+  resetWailsHost();
 });
 
 describe('KeyboardDispatcherListener alongside real HeroUI widgets (R-4, D5)', () => {

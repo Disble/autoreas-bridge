@@ -1,4 +1,4 @@
-import { GetActivityIncident, GetActivityRequest, GetActivityRunStory, PinActivityMoment } from '../../../wailsjs/go/desktop/App';
+import { GetActivityIncident, GetActivityRequest, GetActivityRunStory, PinActivityMoment } from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import type { ActivitySource } from '../../shared/contracts/activity.types';
 import { callActivityBinding } from './activity-feed-source.helpers';
 import { mapActivityIncidentResult, mapActivityRequestResult, mapActivityRunStory } from './activity-incident.helpers';

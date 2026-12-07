@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { frontendErrorReporter, sendReportToBridge } from '../frontend-error-source.helpers';
+import { codedBindingFailure, installWailsHost, resetWailsHost } from '../../../test/wails-host.test-support';
 
 /** Removes any stubbed binding after a scenario. */
 afterEach(() => {
-  delete window.go;
+  resetWailsHost();
   vi.restoreAllMocks();
 });
 
@@ -17,7 +18,7 @@ describe('sendReportToBridge', () => {
 
   it('passes the report to the bound Go method and resolves when it records it', async () => {
     const bound = vi.fn().mockResolvedValue(undefined);
-    window.go = { desktop: { App: { ReportFrontendError: bound } } };
+    installWailsHost({ ReportFrontendError: bound });
 
     await expect(sendReportToBridge(report)).resolves.toBeUndefined();
     expect(bound).toHaveBeenCalledTimes(1);
@@ -25,8 +26,8 @@ describe('sendReportToBridge', () => {
   });
 
   it('rejects with the coded failure the binding answers', async () => {
-    const bound = vi.fn().mockRejectedValue(new Error('{"code":"invalid_argument","message":"frontend error message is required"}'));
-    window.go = { desktop: { App: { ReportFrontendError: bound } } };
+    const bound = vi.fn().mockRejectedValue(codedBindingFailure('invalid_argument', 'frontend error message is required'));
+    installWailsHost({ ReportFrontendError: bound });
 
     await expect(sendReportToBridge(report)).rejects.toMatchObject({
       name: 'BridgeError',
@@ -39,7 +40,7 @@ describe('sendReportToBridge', () => {
 describe('frontendErrorReporter', () => {
   it('sends a report through the binding once and throttles an identical one', async () => {
     const bound = vi.fn().mockResolvedValue(undefined);
-    window.go = { desktop: { App: { ReportFrontendError: bound } } };
+    installWailsHost({ ReportFrontendError: bound });
     const throttled = { ...report, message: 'throttled once' };
 
     frontendErrorReporter(throttled);

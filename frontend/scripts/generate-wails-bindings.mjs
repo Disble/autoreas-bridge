@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Repository root, two levels up from frontend/scripts/ — where wails.json lives. */
+/** Repository root, two levels up from frontend/scripts/ — where go.mod lives and the generator must run. */
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** Directory `main.go` embeds with `//go:embed all:frontend/dist`. */
@@ -17,12 +17,28 @@ const embedDir = 'frontend/dist';
  */
 const embedPlaceholder = '.keep';
 
-/** Files `wails generate module` must produce for the frontend to typecheck. */
+/**
+ * Directory the Wails v3 generator writes into, relative to the repository root.
+ * It is generated output, ignored by git, and holds one folder per Go import path.
+ */
+export const bindingsOutputDir = 'frontend/bindings';
+
+/**
+ * The generator command. `-ts` emits TypeScript with model classes (the frontend
+ * relies on `createFrom`), and the default numeric method IDs are kept because the
+ * generated modules are the only callers. It resolves from PATH on purpose.
+ */
+export const generatorInvocation = {
+  command: 'wails3',
+  args: ['generate', 'bindings', '-d', bindingsOutputDir, '-ts'],
+};
+
+/** Modules `wails3 generate bindings` must produce for the frontend to typecheck. */
 export const requiredBindings = [
-  'frontend/wailsjs/go/desktop/App.js',
-  'frontend/wailsjs/go/desktop/App.d.ts',
-  'frontend/wailsjs/go/models.ts',
-  'frontend/wailsjs/runtime/runtime.js',
+  `${bindingsOutputDir}/autoreas-bridge/internal/desktop/app.ts`,
+  `${bindingsOutputDir}/autoreas-bridge/internal/desktop/models.ts`,
+  `${bindingsOutputDir}/autoreas-bridge/internal/api/contracts/models.ts`,
+  `${bindingsOutputDir}/autoreas-bridge/internal/observability/activityread/models.ts`,
 ];
 
 /**
@@ -36,7 +52,7 @@ export function missingBindings(root) {
 /**
  * Creates the ignored embed target `main.go` needs, and only that.
  *
- * `wails generate module` typechecks the main package on its way to the bound
+ * `wails3 generate bindings` typechecks the main package on its way to the bound
  * Go types, so `//go:embed all:frontend/dist` is compiled before any binding
  * exists. In a fresh worktree that directory is absent, the Go build fails, and
  * the generator's own "bindings were not generated" error points at the Wails
@@ -46,7 +62,7 @@ export function missingBindings(root) {
  * created by something other than a build is filled rather than trusted.
  *
  * A real build output is left untouched, because postinstall uses the generator
- * while `wails build` may already have written `dist/`.
+ * while a build may already have written `dist/`.
  *
  * @returns whether the placeholder was created, which callers report to the user.
  */
@@ -77,14 +93,15 @@ function reportNewEmbedTarget() {
 }
 
 /**
- * Reports the bindings `wails generate module` failed to write and exits.
+ * Reports the bindings `wails3 generate bindings` failed to write and exits.
  *
- * The exit code alone proves nothing -- `wails` exits 0 even when it cannot
- * find wails.json -- so a status of 0 or no status at all is reported as this
- * script's own failure, and any real Wails failure keeps its own code.
+ * The exit code alone proves nothing -- a generator that exits 0 without writing
+ * every module must not read as success -- so a status of 0 or no status at all
+ * is reported as this script's own failure, and any real Wails failure keeps its
+ * own code.
  *
- * @param missing the required binding files `wails` did not produce.
- * @param status the exit status of the `wails` process, or null if it never ran.
+ * @param missing the required binding files the generator did not produce.
+ * @param status the exit status of the `wails3` process, or null if it never ran.
  */
 function failMissingBindings(missing, status) {
   console.error(
@@ -93,12 +110,12 @@ function failMissingBindings(missing, status) {
       'Wails bindings were not generated. Missing:',
       ...missing.map((relative) => `  - ${relative}`),
       '',
-      'frontend/wailsjs/ is generated output and is not tracked by git, so the',
-      'frontend cannot typecheck without it. Install the Wails CLI',
-      '(https://wails.io/docs/gettingstarted/installation) and re-run',
-      '`bun install`, or generate them directly with:',
+      `${bindingsOutputDir}/ is generated output and is not tracked by git, so the`,
+      'frontend cannot typecheck without it. Install the Wails v3 CLI',
+      '(go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0) and re-run',
+      '`bun install`, or generate them directly from the repository root with:',
       '',
-      '  wails generate module',
+      `  ${[generatorInvocation.command, ...generatorInvocation.args].join(' ')}`,
       '',
     ].join('\n'),
   );
@@ -107,21 +124,20 @@ function failMissingBindings(missing, status) {
 }
 
 /**
- * Regenerates the Wails TypeScript bindings into frontend/wailsjs/.
+ * Regenerates the Wails TypeScript bindings into frontend/bindings/.
  *
  * That directory is generated output and is not tracked, so a fresh clone has
- * no bindings at all and the fifteen source files importing them cannot
+ * no bindings at all and the infrastructure adapters importing them cannot
  * typecheck until this runs. It is wired to postinstall so `bun install` alone
  * leaves the tree buildable.
  *
- * `wails generate module` must run from the project root because it reads
- * wails.json, and it exits 0 even when it fails to find that file -- so the
- * output is verified instead of the exit code.
+ * The generator must run from the repository root because it loads the Go module
+ * there, and the output is verified instead of trusting the exit code.
  */
 function main() {
   reportNewEmbedTarget();
 
-  const result = spawnSync('wails', ['generate', 'module'], { // NOSONAR javascript:S4036 -- resolved from PATH on purpose, so it comes from the developer environment that launched this hook, exactly as every other frontend job in lefthook.yml resolves it. The repository cannot control that lookup, and the arguments are passed as an array rather than through a shell. Pinning an absolute path would break across platforms and, on Windows, would have to guess between the .exe, .cmd and .bat shims these tools ship as.
+  const result = spawnSync(generatorInvocation.command, generatorInvocation.args, { // NOSONAR javascript:S4036 -- resolved from PATH on purpose, so it comes from the developer environment that launched this hook, exactly as every other frontend job in lefthook.yml resolves it. The repository cannot control that lookup, and the arguments are passed as an array rather than through a shell. Pinning an absolute path would break across platforms and, on Windows, would have to guess between the .exe, .cmd and .bat shims these tools ship as.
     cwd: projectRoot,
     stdio: 'inherit',
     shell: true,

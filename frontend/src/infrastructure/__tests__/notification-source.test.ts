@@ -1,19 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installWailsEvents, resetWailsHost } from '../../test/wails-host.test-support';
 
 describe('notification-source', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    Reflect.deleteProperty(window, 'go');
-    Reflect.deleteProperty(window, 'runtime');
+    resetWailsHost();
   });
 
   it('degrades subscribe to a no-op unsubscribe when the runtime is absent', async () => {
@@ -40,7 +39,7 @@ describe('notification-source', () => {
         return runtimeUnsubscribeMock;
       });
 
-    window.runtime = { EventsOnMultiple: eventsOnMultipleMock } as never;
+    installWailsEvents(eventsOnMultipleMock);
 
     const sourceA = createNotificationSource();
     const sourceB = createNotificationSource();
@@ -54,7 +53,7 @@ describe('notification-source', () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     // No duplicate Wails subscriptions, on the literal event name the backend emits.
-    expect(eventsOnMultipleMock).toHaveBeenCalledExactlyOnceWith('notification.push', expect.any(Function), -1);
+    expect(eventsOnMultipleMock).toHaveBeenCalledExactlyOnceWith('notification.push', expect.any(Function));
 
     const payload = {
       Title: 'Download finished',
@@ -86,7 +85,7 @@ describe('notification-source', () => {
         return () => undefined;
       });
 
-    window.runtime = { EventsOnMultiple: eventsOnMultipleMock } as never;
+    installWailsEvents(eventsOnMultipleMock);
 
     const source = createNotificationSource();
     const archivedListener = vi.fn();
@@ -102,8 +101,8 @@ describe('notification-source', () => {
     // exact strings, so reading the constants under test would pin nothing --
     // and a mismatch here is precisely the bug that shipped, where the backend
     // emitted and no frontend name matched.
-    expect(eventsOnMultipleMock).toHaveBeenCalledWith('notification.archived', expect.any(Function), -1);
-    expect(eventsOnMultipleMock).toHaveBeenCalledWith('notification.navigate', expect.any(Function), -1);
+    expect(eventsOnMultipleMock).toHaveBeenCalledWith('notification.archived', expect.any(Function));
+    expect(eventsOnMultipleMock).toHaveBeenCalledWith('notification.navigate', expect.any(Function));
 
     handlers.get('notification.archived')?.([7, 9]);
 

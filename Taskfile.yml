@@ -1,0 +1,68 @@
+version: '3'
+
+# Wails v3 project Taskfile. Run tasks through the bundled runner so no separate Task install
+# is needed: `wails3 build`, `wails3 package`, `wails3 dev`, `wails3 task <name>`.
+# Windows is the product; Linux builds in CI. There is no macOS target.
+
+vars:
+  APP_NAME: "autoreas-bridge"
+  # Release outputs keep their historical location (gitignored), which the CI workflows read.
+  BIN_DIR: "build/bin"
+  PACKAGE_MANAGER: "bun"
+  VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
+  GOOS: '{{.GOOS | default OS}}'
+  # The single product version: `info.version` in build/config.yml, read with a line match
+  # (the interpreter Task embeds has `read` and pattern matching on every host, no sed needed).
+  # An empty result fails the build instead of stamping an empty version.
+  VERSION:
+    sh: |
+      while IFS= read -r line; do
+        case "$line" in
+          '  version: "'*) v="${line#*\"}"; echo "${v%%\"*}"; break ;;
+        esac
+      done < build/config.yml
+  # The package that owns `bridgeVersion`. Derived, never typed: `go list` fails loudly when the
+  # package moves, whereas a stale -X path links silently and ships "dev" (ADR-018).
+  STAMP_PKG:
+    sh: go list -f '{{"{{"}}.ImportPath{{"}}"}}' ./internal/desktop
+
+env:
+  # Wails v3.1.0 defaults to GTK4 on Linux. Every go invocation a task makes, binding generation
+  # included (it type-checks the cgo packages), must see the same `gtk3` tag the build uses.
+  # Elsewhere the caller's GOFLAGS pass through unchanged.
+  GOFLAGS: '{{if eq OS "linux"}}-tags=gtk3{{else}}{{.GOFLAGS}}{{end}}'
+
+includes:
+  common: ./build/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+  linux: ./build/linux/Taskfile.yml
+
+tasks:
+  build:
+    desc: "Builds the application for the host OS (override with GOOS=...)"
+    cmds:
+      - task: "{{.GOOS}}:build"
+
+  package:
+    desc: "Packages a production build (Windows: NSIS installer)"
+    cmds:
+      - task: "{{.GOOS}}:package"
+
+  run:
+    desc: Runs the built application
+    cmds:
+      - task: "{{.GOOS}}:run"
+
+  dev:
+    desc: Runs the application in development mode (Vite through bun + the app)
+    cmds:
+      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
+
+  version:
+    desc: Prints the product version declared in build/config.yml
+    silent: true
+    preconditions:
+      - sh: test -n "{{.VERSION}}"
+        msg: 'build/config.yml declares no `  version: "X.Y.Z"` under info'
+    cmds:
+      - echo {{.VERSION}}

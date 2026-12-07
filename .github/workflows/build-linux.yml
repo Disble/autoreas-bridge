@@ -33,9 +33,12 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
-      # Wails v2 links GTK3 and WebKit2GTK through cgo/pkg-config. Ubuntu 24.04
-      # only ships webkit2gtk-4.1, and wails' gtk.go pkg-configs webkit2gtk-4.0
-      # unless the `webkit2_41` build tag is set -- hence the -tags below.
+      # Wails v3 links GTK and WebKitGTK through cgo/pkg-config. v3.1.0 defaults
+      # to GTK4 + webkitgtk-6.0; the `gtk3` build tag (set in
+      # build/linux/Taskfile.yml) selects GTK3 + webkit2gtk-4.1, the stack
+      # Ubuntu 24.04 ships and the .deb below declares. Its pkg-config line is
+      # `gtk+-3.0 webkit2gtk-4.1 gdk-3.0`, so these -dev packages are the whole
+      # build dependency set.
       - name: Install the GTK and WebKit build dependencies
         run: |
           sudo apt-get update
@@ -51,9 +54,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # `wails build` runs the frontend itself through wails.json ->
-      # frontend:install / frontend:build, so Bun has to exist before the build
-      # step rather than before a frontend step -- there is no separate one.
+      # `wails3 build` runs the frontend itself (`bun install` and `bun run
+      # build` through the Taskfile), so Bun has to exist before the build step
+      # rather than before a frontend step -- there is no separate one.
       # Pinned to a commit, not the `v2` tag: a tag can be repointed at different
       # code by whoever controls the repository, which is what makes it a supply
       # chain risk (SonarQube githubactions:S7637). The comment carries the
@@ -67,33 +70,42 @@ jobs:
       # bindings and the library the app links against must be the same version.
       - name: Install the Wails CLI pinned by go.mod
         run: |
-          version="$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+          version="$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
           if [ -z "${version}" ]; then
-            echo "::error::could not resolve github.com/wailsapp/wails/v2 from go.mod"
+            echo "::error::could not resolve github.com/wailsapp/wails/v3 from go.mod"
             exit 1
           fi
           echo "Installing the Wails CLI ${version}"
-          go install "github.com/wailsapp/wails/v2/cmd/wails@${version}"
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@${version}"
           echo "$(go env GOPATH)/bin" >> "${GITHUB_PATH}"
 
+      # `wails3 task version` is the one reader of build/config.yml -> info.version,
+      # the same one the build uses, so the tag check and the artifact cannot
+      # disagree about which version is declared.
       - name: Resolve the release version
         id: version
         run: |
-          version="$(jq -er '.info.productVersion' wails.json)"
+          version="$(wails3 task version -s | head -n 1)"
+          if ! printf '%s' "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::build/config.yml declares no valid info.version (got '${version}')"
+            exit 1
+          fi
           if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match wails.json productVersion ${version} (expected v${version})"
+            echo "::error::tag ${GITHUB_REF_NAME} does not match build/config.yml version ${version} (expected v${version})"
             exit 1
           fi
           echo "Release version: ${version}"
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
-      # bridgeVersion is stamped at link time, not read from wails.json at
+      # bridgeVersion is stamped at link time, not read from build/config.yml at
       # runtime: internal/desktop/app_backup.go declares `var bridgeVersion = "dev"`
       # and every exported backup bundle carries it, surfaced to the user in the
       # import preview. An unstamped release build labels its bundles "dev".
       #
-      # The import path is derived, never typed: `go list` fails loudly if the
-      # package moves, whereas a stale -X path links silently (ADR-018).
+      # The Taskfile (build/linux/Taskfile.yml) adds the -X flag itself, from
+      # the same version the package gets. The import path is derived there and
+      # here, never typed: `go list` fails loudly if the package moves, whereas
+      # a stale -X path links silently (ADR-018).
       - name: Build the app
         env:
           CGO_ENABLED: "1"
@@ -105,7 +117,23 @@ jobs:
             exit 1
           fi
           echo "STAMP_PKG=${pkg}" >> "${GITHUB_ENV}"
-          wails build -platform linux/amd64 -clean -tags webkit2_41 -ldflags "-X ${pkg}.bridgeVersion=${VERSION}"
+          wails3 build
+
+      # The build flags are echoed into the binary's build info (the build does
+      # not use -trimpath, which would drop them), so this proves the Taskfile
+      # handed the declared version and the GTK3 tag to the build. It cannot
+      # prove the symbol resolved -- the next step does.
+      - name: Verify the build was stamped with the declared version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          info="$(go version -m build/bin/autoreas-bridge)"
+          for expected in "-X ${STAMP_PKG}.bridgeVersion=${VERSION}" "-tags=production,gtk3"; do
+            case "${info}" in
+              *"${expected}"*) echo "Build info carries ${expected}" ;;
+              *) echo "::error::build/bin/autoreas-bridge build info does not contain ${expected}"; exit 1 ;;
+            esac
+          done
 
       # Runs the package's own test with the -X applied, because a test inside
       # the package can read the unexported variable the linker wrote. See
@@ -114,7 +142,7 @@ jobs:
       # them shipped, and neither could report the truth. One could never fail,
       # the other could never pass on this platform.
       #
-      # `-tags webkit2_41` and CGO_ENABLED match the shipped build. They did not
+      # `-tags gtk3` and CGO_ENABLED match the shipped build. They did not
       # fix the original failure, but a readback compiled from a different
       # variant than the artifact is checking the wrong binary whichever answer
       # it gives.
@@ -125,7 +153,7 @@ jobs:
         run: |
           probe="stamp-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           if ! STAMP_PROBE_EXPECT="${probe}" go test -count=1 -run TestBridgeVersionIsStampable \
-            -tags webkit2_41 -ldflags "-X ${STAMP_PKG}.bridgeVersion=${probe}" ./internal/desktop/; then
+            -tags gtk3 -ldflags "-X ${STAMP_PKG}.bridgeVersion=${probe}" ./internal/desktop/; then
             echo "::error::the -X stamp did not resolve against ${STAMP_PKG}.bridgeVersion; backups exported by this build would report 'dev'"
             exit 1
           fi
@@ -159,7 +187,7 @@ jobs:
           done
 
       # The version is substituted rather than written into the XML, so
-      # wails.json stays the only place a version is declared.
+      # build/config.yml stays the only place a version is declared.
       - name: Render the AppStream metadata
         env:
           VERSION: ${{ steps.version.outputs.version }}

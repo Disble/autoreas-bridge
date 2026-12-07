@@ -1,3 +1,6 @@
+import { Browser } from '@wailsio/runtime';
+import { hasWailsHost } from './wails-host.helpers';
+
 /**
  * Returns true when `value` is a syntactically valid public http(s) URL — the
  * shape a download page must have. Blank is not valid here; callers that treat
@@ -18,13 +21,13 @@ export function isValidDownloadPageUrl(value: string): boolean {
 }
 
 /**
- * Opens `url` in the user's default browser through the Wails runtime, the way every "Open page"
+ * Opens `url` in the user's default browser through the Wails host, the way every "Open page"
  * action does. A WebView anchor (`target="_blank"`) would open a WebView2 popup instead. A blank URL
- * or a missing runtime (tests, a plain browser) opens nothing.
+ * or a missing host (tests, a plain browser) opens nothing.
  */
 export function openInDefaultBrowser(url: string): void {
-  if (url === '' || typeof window.runtime?.BrowserOpenURL !== 'function') {
+  if (url === '' || !hasWailsHost()) {
     return;
   }
-  window.runtime.BrowserOpenURL(url);
+  void Browser.OpenURL(url);
 }

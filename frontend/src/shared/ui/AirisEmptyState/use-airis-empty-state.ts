@@ -8,9 +8,8 @@ import { useCallback, useState } from 'react';
  * rather than to the browser's broken-image glyph, which reads as a defect in
  * the app rather than a missing decoration.
  *
- * This is not hypothetical. Under `wails dev`, `wails.json` sets
- * `frontend:dev:serverUrl: "auto"`, so the desktop shell proxies asset requests
- * to the Vite dev server. While Vite restarts, that proxy cannot dial it —
+ * This is not hypothetical. Under `wails3 dev`, the desktop shell proxies asset requests
+ * to the Vite dev server (`FRONTEND_DEVSERVER_URL`). While Vite restarts, that proxy cannot dial it —
  * `ExternalAssetHandler` logs `connectex: No connection could be made` — and
  * only requests made during that window fail. The already-loaded bundle keeps
  * rendering, so the symptom is exactly one broken picture in an otherwise

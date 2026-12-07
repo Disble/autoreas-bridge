@@ -13,26 +13,26 @@ import (
 	bridgeSync "autoreas-bridge/internal/sync"
 	"autoreas-bridge/internal/tray"
 
-	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // wailsEpisodesStarting is the rejection the frontend receives for an episodes binding while the
-// module starts: the Wails dispatcher (internal/frontend/dispatcher/calls.go, not importable) sends
-// ErrorFormatter's value as the callback error, and calls.js rejects with new Error(thatString).
+// module starts: the Wails bindings (pkg/application/bindings.go) put MarshalError's JSON in the call
+// error's cause, and the runtime rejects with an error carrying that cause.
 const wailsEpisodesStarting = `{"code":"unavailable","message":"episodes is starting"}`
 
 // productionApp builds the App the way main does (desktop.Options → NewApp), over dataDir instead of
 // the everyday data directory, and replaces only the seams that would touch the desktop: the tray,
-// the window calls (Wails exits the process on a context it did not issue), the HTTP listener, the
+// the window calls (no Wails application exists in a test), the HTTP listener, the
 // background duration fetches and the Wails event emitter.
-func productionApp(t *testing.T, dataDir string) (*options.App, *App, *readinessEmits) {
+func productionApp(t *testing.T, dataDir string) (ShellOptions, *App, *readinessEmits) {
 	t.Helper()
 	// Both point away from %APPDATA%: the override names the copy, and the platform directory the
 	// bootstrap compares it against is a temporary one too.
 	t.Setenv("APPDATA", t.TempDir())
 	t.Setenv(bridgeSync.DataDirEnvVar, dataDir)
 	appOptions := Options(embed.FS{})
-	app := appOptions.Bind[0].(*App)
+	app := appOptions.App.Services[0].Instance().(*App)
 	app.newTrayManager = func() tray.Manager { return &tray.MockTrayManager{} }
 	noWindow := func(context.Context) {}
 	app.hideWindow, app.showWindow, app.unminimiseWindow, app.quitApp = noWindow, noWindow, noWindow, noWindow
@@ -40,8 +40,16 @@ func productionApp(t *testing.T, dataDir string) (*options.App, *App, *readiness
 	app.episodeDurations = episodeDurationsRuntime{offline: true}
 	emits := &readinessEmits{}
 	app.emitFn = emits.emit
-	t.Cleanup(func() { appOptions.OnShutdown(context.Background()) })
+	t.Cleanup(func() { _ = (&appLifecycle{app: app}).ServiceShutdown() })
 	return appOptions, app, emits
+}
+
+// startService runs the App's Wails service startup the way application.Run does.
+func startService(t *testing.T, app *App) {
+	t.Helper()
+	if err := (&appLifecycle{app: app}).ServiceStartup(context.Background(), application.ServiceOptions{}); err != nil {
+		t.Fatalf("ServiceStartup: %v", err)
+	}
 }
 
 // TestProductionStartupGatesTheEpisodeSchedule is the real-startup check of S1 and S9: Today's read
@@ -53,7 +61,7 @@ func TestProductionStartupGatesTheEpisodeSchedule(t *testing.T) {
 	dataDir := t.TempDir()
 	appOptions, app, emits := productionApp(t, dataDir)
 
-	// The WebView may call a binding before OnStartup runs; this first use builds the module set.
+	// The WebView may call a binding before ServiceStartup runs; this first use builds the module set.
 	_, early := app.GetEpisodeSchedule("Lunes")
 	// startHTTPServer runs after the episode service is bound and before episodes is marked ready.
 	var bound error
@@ -62,13 +70,13 @@ func TestProductionStartupGatesTheEpisodeSchedule(t *testing.T) {
 		return &stubAppHTTPServer{}
 	}
 
-	appOptions.OnStartup(context.Background())
+	startService(t, app)
 
 	for name, err := range map[string]error{"before startup": early, "bound, not yet ready": bound} {
 		if err == nil {
 			t.Fatalf("%s: GetEpisodeSchedule answered without an error", name)
 		}
-		if got := appOptions.ErrorFormatter(err); got != wailsEpisodesStarting {
+		if got := string(appOptions.App.MarshalError(err)); got != wailsEpisodesStarting {
 			t.Fatalf("%s: Wails rejects with %#v, want %#v", name, got, wailsEpisodesStarting)
 		}
 	}
@@ -131,7 +139,7 @@ func TestProductionStartupFailureRejectsTheEpisodeReads(t *testing.T) {
 	// Not parallel: t.Setenv. A relative override is refused before any file is opened.
 	appOptions, app, _ := productionApp(t, "relative-copy")
 
-	appOptions.OnStartup(context.Background())
+	startService(t, app)
 
 	want := `{"code":"failed_precondition","message":"bridge database failed to open: ` +
 		`resolve bridge db path: AUTOREAS_DATA_DIR must be an absolute path, got \"relative-copy\""}`
@@ -143,7 +151,7 @@ func TestProductionStartupFailureRejectsTheEpisodeReads(t *testing.T) {
 		if err == nil {
 			t.Fatalf("%s answered without an error after a failed startup", name)
 		}
-		if got := appOptions.ErrorFormatter(err); got != want {
+		if got := string(appOptions.App.MarshalError(err)); got != want {
 			t.Fatalf("%s rejects with %#v, want %#v", name, got, want)
 		}
 	}

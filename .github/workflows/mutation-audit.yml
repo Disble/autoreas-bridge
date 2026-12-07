@@ -45,9 +45,9 @@ jobs:
 
       - name: Install the Wails CLI pinned by go.mod
         run: |
-          version=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)
+          version=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)
           test -n "$version"
-          go install "github.com/wailsapp/wails/v2/cmd/wails@$version"
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@$version"
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Install dependencies and generate local bindings

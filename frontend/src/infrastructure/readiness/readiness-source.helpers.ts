@@ -1,12 +1,11 @@
-import { GetReadiness } from '../../../wailsjs/go/desktop/App';
-import { EventsOn } from '../../../wailsjs/runtime/runtime';
+import { GetReadiness } from '../../../bindings/autoreas-bridge/internal/desktop/app';
 import type { ModuleReadiness, ReadinessSource, ReadinessState } from '../../shared/contracts/readiness.types';
 import { buildFrontendErrorReport, readBrowserErrorContext } from '../../shared/error-reporting/error-reporting.helpers';
 import type { ReportFrontendError } from '../../shared/error-reporting/error-reporting.types';
 import { createBridgeError } from '../../shared/query/bridge-error/bridge-error.helpers';
 import { withBridgeErrors } from '../bridge-error/bridge-error.helpers';
 import { frontendErrorReporter } from '../error-reporting/frontend-error-source.helpers';
-import { createRuntimeSubscription, invokeGoBinding } from '../wails-bindings.helpers';
+import { createRuntimeSubscription, invokeGoBinding, onWailsEvent } from '../wails-bindings.helpers';
 import { READINESS_EVENT_NAME, READINESS_STATES } from './readiness-source.constants';
 
 /**
@@ -53,7 +52,7 @@ function toReadinessSnapshot(wire: unknown): readonly ModuleReadiness[] {
  */
 export function createReadinessSource(report: ReportFrontendError = frontendErrorReporter): ReadinessSource {
   const transitions = createRuntimeSubscription<ModuleReadiness>((emit) =>
-    EventsOn(READINESS_EVENT_NAME, (wire: unknown) => {
+    onWailsEvent(READINESS_EVENT_NAME, (wire: unknown) => {
       const status = toModuleReadiness(wire);
       if (status === null) {
         const unreadable = `${READINESS_EVENT_NAME} event is unreadable: ${JSON.stringify(wire)}`;
@@ -67,9 +66,7 @@ export function createReadinessSource(report: ReportFrontendError = frontendErro
   return {
     getReadiness: () =>
       withBridgeErrors(
-        invokeGoBinding<unknown>(
-          'GetReadiness',
-          () => GetReadiness(),
+        invokeGoBinding<unknown>(() => GetReadiness(),
           () => Promise.reject(createBridgeError('unavailable', 'the GetReadiness binding is not attached')),
         ),
       ).then(toReadinessSnapshot),
