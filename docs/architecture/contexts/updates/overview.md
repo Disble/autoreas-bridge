@@ -87,7 +87,7 @@ automatic-check preference is the `app_settings` key `system.auto_update_check`,
   rejects with a `BridgeError`. The automatic-check switch is on `SettingsSource`
   (`getAutoUpdateCheckEnabled`, `setAutoUpdateCheckEnabled`).
 - Updates tab: `frontend/src/features/preferences/ui/UpdatesPanel/` (version row: the installed version chip, the last-check line and one primary
-  button whose label follows the step, a status section per step with release notes, the automatic
+  button whose label follows the step, a one-line HeroUI `Alert` per step (`role="status"`; a spinner line while checking, the bar inside while downloading or verifying) with the release notes below it, the automatic
   check switch). It is the fifth tab of `PREFERENCES_ROUTE_TABS` (`id: 'updates'`). The commands run
   through `useBridgeMutation` and re-read the snapshot; a failed command toasts
   `Unable to start the update step.`
@@ -105,7 +105,7 @@ automatic-check preference is the `app_settings` key `system.auto_update_check`,
   `downloading`, `verifying` or `ready`.
 - Loading, empty and failure (Updates tab): a labelled skeleton row (`role="status"`) while the first
   read loads; the "Updates unavailable" danger `Alert` when it failed; otherwise the version row and
-  the status section for the step. A development build shows a disabled button and a neutral section.
+  the status line for the step; idle has none. A development build shows a disabled button and a neutral line.
   The rail chip shows nothing while loading or failed.
 
 ## Entry points

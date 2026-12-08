@@ -27,7 +27,16 @@ export const DEV_SECTION_TITLE = 'Updates are off in development builds';
 /** Description of the development build section. */
 export const DEV_SECTION_DESCRIPTION = 'Only copies installed from a GitHub release update themselves. Install a release to try updates.';
 
-/** Title of the up-to-date empty state. */
+/** Title of the checking step. */
+export const CHECKING_SECTION_TITLE = 'Checking for updates…';
+
+/** Description of the checking step. */
+export const CHECKING_SECTION_DESCRIPTION = 'Asking GitHub for the newest release.';
+
+/** Description of the downloading step. */
+export const DOWNLOADING_DESCRIPTION = 'You can keep using Bridge while it downloads.';
+
+/** Title of the up-to-date step. */
 export const UP_TO_DATE_TITLE = 'You’re on the latest version';
 
 /** Description of the verifying step. */

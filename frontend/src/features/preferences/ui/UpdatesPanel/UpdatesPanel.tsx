@@ -8,7 +8,7 @@ import { useUpdatesPanel } from './use-updates-panel';
 
 /**
  * Renders Settings › Updates: the version row with the one primary button, the
- * status section of the current step with its release notes, and the automatic
+ * status line of the current step with its release notes, and the automatic
  * check switch. The loading, failure and ready states are exclusive.
  */
 export function UpdatesPanel(props: Readonly<UpdatesPanelProps>) {
@@ -41,7 +41,7 @@ export function UpdatesPanel(props: Readonly<UpdatesPanelProps>) {
   return (
     <div aria-busy={view.kind === 'ready' && view.isRefreshing} className="flex flex-col gap-6">
       <UpdatesVersionRow button={model.button} checkedLine={model.checkedLine} version={model.version} onPress={onPress} />
-      {model.section === null ? null : <UpdatesStatusSection isUpToDate={model.isUpToDate} notes={model.notes} section={model.section} />}
+      {model.section === null ? null : <UpdatesStatusSection notes={model.notes} section={model.section} />}
       {model.showAutoCheck ? <UpdatesAutoCheckSwitch isSaving={isSavingAutoCheck} view={autoCheckView} onChange={onAutoCheckChange} /> : null}
     </div>
   );
