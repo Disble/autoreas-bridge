@@ -14,6 +14,10 @@ called out explicitly under its release.
 
 ## [Unreleased]
 
+## [2.12.1] — 2026-12-08
+
+No wire changes: REST and WS contracts are unchanged from 2.12.0.
+
 ### Changed
 
 - Settings › Updates no longer shows the Bridge logo and name: the row shows the installed version, when Bridge last checked, and the update button.
