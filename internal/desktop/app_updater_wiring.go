@@ -24,13 +24,14 @@ func enableUpdates(wailsApp *application.App, version, goos string) func() {
 		logger.Error("updater: initialization failed", "error", err)
 		return nil
 	}
-	return func() {
-		go func() {
-			if err := wailsApp.Updater.CheckAndInstall(context.Background()); err != nil {
-				logger.Warn("updater: check and install failed", "error", err)
-			}
-		}()
-	}
+	// A click while a check or download still runs is ignored: a second
+	// CheckAndInstall would close the running session's window.
+	checkAndInstall := singleFlight(func() {
+		if err := wailsApp.Updater.CheckAndInstall(context.Background()); err != nil {
+			logger.Warn("updater: check and install failed", "error", err)
+		}
+	})
+	return func() { go checkAndInstall() }
 }
 
 // syncUninstallEntry refreshes the uninstall entry of the running install.

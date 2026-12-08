@@ -9,8 +9,8 @@ import (
 )
 
 // uninstallKeyPath is the per-user uninstall entry the NSIS installer writes:
-// UNINST_KEY with the UNINST_KEY_NAME pinned in build/windows/nsis/project.nsi.
-const uninstallKeyPath = `Software\Microsoft\Windows\CurrentVersion\Uninstall\autoreas-bridgeAutoreas Bridge`
+// wails_tools.nsh's UNINST_KEY under HKCU.
+const uninstallKeyPath = `Software\Microsoft\Windows\CurrentVersion\Uninstall\` + uninstallKeyName
 
 // windowsUninstallEntry is the HKCU uninstall entry of the per-user install.
 type windowsUninstallEntry struct{}

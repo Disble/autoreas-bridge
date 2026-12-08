@@ -7,7 +7,11 @@ import (
 	"encoding/pem"
 	"errors"
 	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
 	"testing"
+	"time"
 )
 
 // TestUpdatesEnabledOnlyForWindowsReleaseStamps proves dev and malformed
@@ -78,6 +82,58 @@ func TestEmbeddedUpdaterPublicKeyIsEd25519(t *testing.T) {
 	}
 	if _, ok := key.(ed25519.PublicKey); !ok {
 		t.Fatalf("embedded updater key is %T, want ed25519.PublicKey", key)
+	}
+}
+
+// TestSingleFlightIgnoresCallsWhileRunning proves a second tray click during a
+// running update check starts nothing, and a click after it finishes runs again.
+func TestSingleFlightIgnoresCallsWhileRunning(t *testing.T) {
+	release := make(chan struct{})
+	started := make(chan struct{}, 3)
+	run := singleFlight(func() {
+		started <- struct{}{}
+		<-release
+	})
+
+	done := make(chan struct{})
+	go func() { run(); close(done) }()
+	<-started
+	overlapped := make(chan struct{})
+	go func() { run(); close(overlapped) }()
+	select {
+	case <-overlapped:
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatalf("overlapping call blocked instead of returning at once")
+	}
+	close(release)
+	<-done
+
+	if got := len(started); got != 0 {
+		t.Fatalf("expected the overlapping call to be ignored, %d extra runs started", got)
+	}
+	release = make(chan struct{})
+	close(release)
+	run()
+	if got := len(started); got != 1 {
+		t.Fatalf("expected a call after the first finished to run, got %d runs", got)
+	}
+}
+
+// TestUninstallKeyNameMatchesInstaller proves the key the app refreshes is the
+// one build/windows/nsis/project.nsi pins; a drift would leave the old version
+// in "Add or remove programs" without any error.
+func TestUninstallKeyNameMatchesInstaller(t *testing.T) {
+	script, err := os.ReadFile(filepath.Join("..", "..", "build", "windows", "nsis", "project.nsi"))
+	if err != nil {
+		t.Fatalf("read project.nsi: %v", err)
+	}
+	match := regexp.MustCompile(`(?m)^!define UNINST_KEY_NAME "([^"]+)"`).FindSubmatch(script)
+	if match == nil {
+		t.Fatalf("project.nsi defines no UNINST_KEY_NAME")
+	}
+	if got := string(match[1]); got != uninstallKeyName {
+		t.Fatalf("uninstallKeyName = %q, project.nsi pins %q", uninstallKeyName, got)
 	}
 }
 

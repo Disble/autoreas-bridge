@@ -6,14 +6,15 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/updater"
 	"github.com/wailsapp/wails/v3/pkg/updater/providers/endpoint"
 )
 
 // updaterManifestURL is the signed manifest of the newest published release.
-// GitHub redirects /releases/latest/download/<asset> to that release's asset,
-// and the manifest's relative artifact URLs resolve beside it.
+// GitHub redirects /releases/latest/download/<asset> to that release's asset;
+// the manifest names its artifacts by the release tag's download URL.
 const updaterManifestURL = "https://github.com/Disble/autoreas-bridge/releases/latest/download/manifest.json"
 
 // updaterPublicKey is the ed25519 key every release manifest must be signed
@@ -26,6 +27,10 @@ var updaterPublicKey []byte
 // releaseStampPattern matches the release versions build/config.yml declares:
 // MAJOR.MINOR.PATCH with no prefix, prerelease or build suffix.
 var releaseStampPattern = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+
+// uninstallKeyName is the uninstall entry's key name, the UNINST_KEY_NAME that
+// build/windows/nsis/project.nsi pins (TestUninstallKeyNameMatchesInstaller).
+const uninstallKeyName = "autoreas-bridgeAutoreas Bridge"
 
 // uninstallVersionValue is the uninstall-entry value Windows shows as the
 // installed version in "Add or remove programs".
@@ -61,9 +66,23 @@ func newUpdaterConfig(version string) (updater.Config, error) {
 	}, nil
 }
 
+// singleFlight returns a call that runs fn unless an earlier call is still
+// running, in which case it returns at once without running fn.
+func singleFlight(fn func()) func() {
+	var running atomic.Bool
+	return func() {
+		if !running.CompareAndSwap(false, true) {
+			return
+		}
+		defer running.Store(false)
+		fn()
+	}
+}
+
 // refreshUninstallDisplayVersion rewrites the uninstall entry's version when
-// the entry belongs to the install running exe and shows another version. An
-// in-app update swaps the exe without running NSIS, so nothing else updates it.
+// the entry's uninstaller sits in the running exe's folder (compared without
+// case) and the entry shows another version. An in-app update swaps the exe
+// without running NSIS, so nothing else updates it.
 func refreshUninstallDisplayVersion(entry uninstallEntry, exe, version string) (bool, error) {
 	command, ok, err := entry.GetString(uninstallCommandValue)
 	if err != nil || !ok {
