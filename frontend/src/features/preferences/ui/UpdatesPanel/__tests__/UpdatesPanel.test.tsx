@@ -77,15 +77,17 @@ describe('UpdatesPanel', () => {
     ['ready', 'Version 2.13.0 is ready', /Restart now/],
     ['up-to-date', 'You’re on the latest version', /Check for updates/],
     ['idle', '', /Check for updates/],
-    ['checking', '', /Checking…/],
+    ['checking', 'Checking for updates…', /Checking…/],
   ])('renders the %s step', async (state, title, button) => {
     renderPanel(createSource(snapshot({ state, progress: { written: 1_048_576, total: 2_097_152 } })));
 
     expect(await screen.findByRole('button', { name: button as RegExp })).toBeInTheDocument();
+    expect(screen.getByText('2.12.0')).toBeInTheDocument();
+    expect(screen.queryByText('Autoreas Bridge')).not.toBeInTheDocument();
     if (title === '') {
-      expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
     } else {
-      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(title);
     }
   });
 
@@ -100,6 +102,7 @@ describe('UpdatesPanel', () => {
     ['available', true],
     ['up-to-date', false],
     ['idle', false],
+    ['checking', false],
   ] as const)('shows the release notes in the %s step: %s', async (state, shown) => {
     renderPanel(createSource(snapshot({ state })));
 
@@ -135,17 +138,17 @@ describe('UpdatesPanel', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Download and install/ }));
 
-    expect(await screen.findByRole('heading', { name: 'Downloading 2.13.0' })).toBeInTheDocument();
+    expect(await screen.findByText('Downloading 2.13.0')).toBeInTheDocument();
   });
 
-  it('disables the button, shows the neutral section and hides the switch on a development build', async () => {
+  it('disables the button, shows the neutral line and hides the switch on a development build', async () => {
     const settings = createSettings();
     renderPanel(createSource(snapshot({ enabled: false, currentVersion: 'dev', state: 'idle', release: null })), settings);
 
     expect(await screen.findByRole('button', { name: 'Check for updates' })).toBeDisabled();
     expect(screen.getByText('dev')).toBeInTheDocument();
     expect(screen.getByText('Development build')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Updates are off in development builds' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Updates are off in development builds');
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 

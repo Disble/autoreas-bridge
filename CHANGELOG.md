@@ -14,6 +14,15 @@ called out explicitly under its release.
 
 ## [Unreleased]
 
+## [2.12.1] — 2026-12-08
+
+No wire changes: REST and WS contracts are unchanged from 2.12.0.
+
+### Changed
+
+- Settings › Updates no longer shows the Bridge logo and name: the row shows the installed version, when Bridge last checked, and the update button.
+- The update status in Settings › Updates is now one compact line instead of a large block, and a "Checking for updates…" line shows while Bridge checks, whether you pressed the button, used the tray item or the automatic check ran.
+
 ## [2.12.0] — 2026-12-08
 
 No wire changes: REST and WS contracts are unchanged from 2.11.0.

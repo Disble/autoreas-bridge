@@ -96,9 +96,22 @@ describe('formatting', () => {
 });
 
 describe('toUpdatesSection', () => {
-  it('has no section while idle or checking', () => {
+  it('has no section while idle', () => {
     expect(toUpdatesSection(snapshot({ state: 'idle' }))).toBeNull();
-    expect(toUpdatesSection(snapshot({ state: 'checking' }))).toBeNull();
+  });
+
+  it('describes the check while it runs, with or without a known release', () => {
+    const checking = {
+      title: 'Checking for updates…',
+      description: 'Asking GitHub for the newest release.',
+      icon: 'spinner',
+      tone: 'neutral',
+      bar: null,
+      showNotes: false,
+    };
+
+    expect(toUpdatesSection(snapshot({ state: 'checking' }))).toEqual(checking);
+    expect(toUpdatesSection(snapshot({ state: 'checking', release: null }))).toEqual(checking);
   });
 
   it('has no section for a release step without a release', () => {
@@ -127,7 +140,7 @@ describe('toUpdatesSection', () => {
 
     expect(section).toMatchObject({
       title: 'Downloading 2.13.0',
-      description: '',
+      description: 'You can keep using Bridge while it downloads.',
       icon: 'download',
       tone: 'accent',
       bar: { kind: 'determinate', value: 50, label: '1.5 of 3.0 MB' },
@@ -171,7 +184,7 @@ describe('toUpdatesSection', () => {
     expect(toUpdatesSection(snapshot({ state: 'up-to-date' }))).toEqual({
       title: 'You’re on the latest version',
       description: '2.12.0 is the newest release on GitHub.',
-      icon: 'shield',
+      icon: 'check',
       tone: 'success',
       bar: null,
       showNotes: false,
@@ -230,14 +243,13 @@ describe('parseReleaseNotes', () => {
 });
 
 describe('toUpdatesModel', () => {
-  it('assembles the identity row, section and notes of an available release', () => {
+  it('assembles the version row, section and notes of an available release', () => {
     const release = { version: '2.13.0', notes: '### Added\n- One', publishedAt: '', size: 0 };
     const model = toUpdatesModel(snapshot({ state: 'available', release, lastCheckedAt: '2027-01-14T11:55:00Z' }), NOW);
 
     expect(model).toMatchObject({
       version: '2.12.0',
       checkedLine: 'Checked 5m ago',
-      isUpToDate: false,
       notes: [{ heading: 'Added', items: ['One'] }],
       showAutoCheck: true,
     });
@@ -253,23 +265,23 @@ describe('toUpdatesModel', () => {
 
     expect(toUpdatesModel(snapshot({ state: 'idle', release }), NOW).notes).toEqual([]);
     expect(toUpdatesModel(snapshot({ state: 'up-to-date', release }), NOW).notes).toEqual([]);
+    expect(toUpdatesModel(snapshot({ state: 'checking', release }), NOW).notes).toEqual([]);
   });
 
-  it('marks up to date as the caught-up state with its own copy', () => {
+  it('gives up to date its own line', () => {
     const model = toUpdatesModel(snapshot({ state: 'up-to-date' }), NOW);
 
-    expect(model.isUpToDate).toBe(true);
     expect(model.section?.title).toBe('You’re on the latest version');
   });
 
   it('shows the dev chip and hides the automatic check on a development build', () => {
     const model = toUpdatesModel(snapshot({ enabled: false, currentVersion: 'dev', state: 'idle' }), NOW);
 
-    expect(model).toMatchObject({ version: 'dev', checkedLine: 'Development build', showAutoCheck: false, isUpToDate: false });
+    expect(model).toMatchObject({ version: 'dev', checkedLine: 'Development build', showAutoCheck: false });
     expect(model.section?.title).toBe('Updates are off in development builds');
   });
 
   it('does not call a development build up to date', () => {
-    expect(toUpdatesModel(snapshot({ enabled: false, state: 'up-to-date' }), NOW).isUpToDate).toBe(false);
+    expect(toUpdatesModel(snapshot({ enabled: false, state: 'up-to-date' }), NOW).section?.title).toBe('Updates are off in development builds');
   });
 });

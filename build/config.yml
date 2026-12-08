@@ -22,7 +22,7 @@ info:
   description: "Desktop companion for tracking and downloading anime"
   copyright: "(c) 2026, disble"
   comments: "Autoreas Bridge"
-  version: "2.12.0"
+  version: "2.12.1"
 
 # `wails3 dev` configuration: Vite on the port from the Taskfile, then the app with
 # FRONTEND_DEVSERVER_URL pointing at it (internal/desktop/asset_dev_retry.go reads that name).

@@ -15,7 +15,7 @@ export interface UpdatesPanelProps {
 /** The update command the primary button runs. */
 export type UpdatesAction = 'check' | 'download' | 'restart';
 
-/** The primary button of the identity row for one update step. */
+/** The primary button of the version row for one update step. */
 export interface UpdatesButton {
   /** The visible label. */
   readonly label: string;
@@ -27,30 +27,30 @@ export interface UpdatesButton {
   readonly isDisabled: boolean;
 }
 
-/** The icon of a status section, resolved to an icon module in the component. */
-export type UpdatesSectionIcon = 'download' | 'shield' | 'code';
+/** The icon of a status line, resolved in the component; `spinner` renders a spinner instead of an icon. */
+export type UpdatesSectionIcon = 'download' | 'shield' | 'code' | 'check' | 'spinner';
 
-/** How a status section's disc is coloured. */
+/** The colour of a status line, mapped to an Alert status in the component. */
 export type UpdatesSectionTone = 'accent' | 'success' | 'neutral';
 
-/** The bar a status section shows under its copy. */
+/** The bar a status line shows under its copy. */
 export type UpdatesProgressBar =
   | { readonly kind: 'determinate'; readonly value: number; readonly label: string }
   | { readonly kind: 'indeterminate'; readonly label: string };
 
-/** The status section for one update step. */
+/** The status line for one update step. */
 export interface UpdatesSection {
-  /** Heading of the section. */
+  /** Title of the line. */
   readonly title: string;
-  /** Supporting copy under the heading. */
+  /** Supporting copy under the title. */
   readonly description: string;
-  /** Icon on the disc. */
+  /** Icon of the line. */
   readonly icon: UpdatesSectionIcon;
-  /** Disc colour. */
+  /** Colour of the line. */
   readonly tone: UpdatesSectionTone;
   /** The bar below the copy; `null` when the step has none. */
   readonly bar: UpdatesProgressBar | null;
-  /** Whether the release notes sit below the copy. */
+  /** Whether the release notes follow the line. */
   readonly showNotes: boolean;
 }
 
@@ -70,10 +70,8 @@ export interface UpdatesPanelModel {
   readonly checkedLine: string;
   /** The primary button. */
   readonly button: UpdatesButton;
-  /** The status section; `null` for idle and checking. */
+  /** The status line; `null` while idle. */
   readonly section: UpdatesSection | null;
-  /** `true` when the up-to-date caught-up empty state is shown instead of a custom section. */
-  readonly isUpToDate: boolean;
   /** Release notes groups; empty when there are none. */
   readonly notes: readonly ReleaseNotesGroup[];
   /** Whether the automatic-check switch is shown (hidden on development builds). */
