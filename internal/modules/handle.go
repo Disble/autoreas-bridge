@@ -35,6 +35,7 @@ import (
 	"autoreas-bridge/internal/lifecycle"
 	sharedlogger "autoreas-bridge/internal/logger"
 	"autoreas-bridge/internal/myanimelist"
+	"autoreas-bridge/internal/updates"
 )
 
 // readinessError is the failure a handle produces for a module that cannot serve.
@@ -120,6 +121,9 @@ type ShellServices struct {
 	// JDMaxSimultaneousDownloads reads JDownloader's "Max. simultaneous Downloads"
 	// setting from its config file; 0 when it cannot be read.
 	JDMaxSimultaneousDownloads func() int
+	// Updates returns the update center. It resolves lazily because the center
+	// needs the Wails app, which exists only after the shell is built.
+	Updates func() *updates.Center
 }
 
 // MetadataLookup searches MyAnimeList and loads one anime's page.

@@ -1,7 +1,8 @@
-import { BackupPanel } from '../../features/backup/ui/BackupPanel/BackupPanel';
-import { AutoStartPanel } from '../../features/preferences/ui/AutoStartPanel/AutoStartPanel';
-import { LibraryRootPanel } from '../../features/preferences/ui/LibraryRootPanel/LibraryRootPanel';
-import { KeymapPanel } from '../keyboard/ui/KeymapPanel/KeymapPanel';
+import { BackupPanel } from '../../../features/backup/ui/BackupPanel/BackupPanel';
+import { AutoStartPanel } from '../../../features/preferences/ui/AutoStartPanel/AutoStartPanel';
+import { LibraryRootPanel } from '../../../features/preferences/ui/LibraryRootPanel/LibraryRootPanel';
+import { UpdatesPanel } from '../../../features/preferences/ui/UpdatesPanel/UpdatesPanel';
+import { KeymapPanel } from '../../../shared/keyboard/ui/KeymapPanel/KeymapPanel';
 
 /** Options category registry rendered by the Preferences route tab workspace. */
 export const PREFERENCES_ROUTE_TABS = [
@@ -28,5 +29,11 @@ export const PREFERENCES_ROUTE_TABS = [
     label: 'Shortcuts',
     description: 'View and customize keyboard shortcuts.',
     Panel: KeymapPanel,
+  },
+  {
+    id: 'updates',
+    label: 'Updates',
+    description: 'Check for new versions of Bridge and install them.',
+    Panel: UpdatesPanel,
   },
 ] as const;

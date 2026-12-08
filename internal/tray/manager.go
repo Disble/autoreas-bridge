@@ -6,6 +6,9 @@ type Config struct {
 	Tooltip string
 	OnOpen  func()
 	OnExit  func()
+	// OnCheckUpdates, when set, adds an update-check item between the open and
+	// exit items. Nil leaves the menu without it.
+	OnCheckUpdates func()
 }
 
 // Manager controls the system tray lifecycle.

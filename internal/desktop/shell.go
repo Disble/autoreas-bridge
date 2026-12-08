@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"embed"
+	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -11,8 +12,13 @@ import (
 // Run builds the Wails application and its main window, then blocks until the
 // application quits.
 func Run(assets embed.FS) error {
-	shell := Options(assets)
+	app := NewApp()
+	shell := buildAppOptions(app, assets)
 	wailsApp := application.New(shell.App)
+	app.updatesCenter = newUpdatesCenter(wailsApp, bridgeVersion, runtime.GOOS, app.emitUpdatesChanged)
+	if app.updatesCenter.Status().Enabled {
+		app.checkForUpdates = app.openUpdatesTab
+	}
 	window := wailsApp.Window.NewWithOptions(shell.Window)
 	window.RegisterHook(events.Common.WindowClosing, hideOnClose(func() { window.Hide() }))
 	return wailsApp.Run()

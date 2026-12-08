@@ -46,7 +46,7 @@ describe('BridgeDataProvider', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     expect(screen.getByText('pending')).toBeInTheDocument();
-    // One listener each, StrictMode included: readiness first, then the invalidation rules (`anime.changed`, the two Devices events, the two notification events, the finished season matching run, then the download run events and the settled missed day).
+    // One listener each, StrictMode included: readiness first, then the invalidation rules (`anime.changed`, the two Devices events, the two notification events, the finished season matching run, then the download run events, the settled missed day and the update snapshot).
     expect(calls).toEqual([
       'listen:bridge.readiness',
       'GetReadiness',
@@ -67,6 +67,7 @@ describe('BridgeDataProvider', () => {
       'listen:download.episode_downloading',
       'listen:schedule.run_settled',
       'listen:schedule.missed_settled',
+      'listen:updates.changed',
     ]);
     expect(queryFn).not.toHaveBeenCalled();
 

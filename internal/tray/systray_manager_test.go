@@ -62,6 +62,47 @@ func TestSystrayManagerStartConfiguresMenuAndInvokesCallbacks(t *testing.T) {
 	assertSignal(t, exited, "exit callback")
 }
 
+// TestSystrayManagerStartAddsUpdateCheckItemWhenConfigured proves the update
+// item sits between Abrir and Salir and runs its callback on click.
+func TestSystrayManagerStartAddsUpdateCheckItemWhenConfigured(t *testing.T) {
+	reset := stubSystrayPrimitives()
+	defer reset()
+
+	var titles []string
+	items := map[string]*fakeMenuItem{}
+	addMenuItem = func(title, _ string) menuItem {
+		item := newFakeMenuItem()
+		titles = append(titles, title)
+		items[title] = item
+		return item
+	}
+	runWithExternalLoop = func(onReady, _ func()) { onReady() }
+
+	checked := make(chan struct{}, 1)
+	err := NewSystrayManager().Start(Config{
+		Icon:           []byte{0x01},
+		OnOpen:         func() {},
+		OnExit:         func() {},
+		OnCheckUpdates: func() { checked <- struct{}{} },
+	})
+	if err != nil {
+		t.Fatalf("expected nil error, got %v", err)
+	}
+
+	want := []string{"Abrir", "Buscar actualizaciones", "Salir"}
+	if len(titles) != len(want) {
+		t.Fatalf("expected menu titles %v, got %v", want, titles)
+	}
+	for i := range want {
+		if titles[i] != want[i] {
+			t.Fatalf("expected menu titles %v, got %v", want, titles)
+		}
+	}
+
+	items["Buscar actualizaciones"].click()
+	assertSignal(t, checked, "update check callback")
+}
+
 func TestSystrayManagerStopIsIdempotent(t *testing.T) {
 	reset := stubSystrayPrimitives()
 	defer reset()

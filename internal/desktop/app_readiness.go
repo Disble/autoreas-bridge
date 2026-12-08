@@ -255,6 +255,7 @@ func (a *App) shellServices() modules.ShellServices {
 		PickFile:                   a.pickFile,
 		PickFolder:                 a.pickFolder,
 		JDMaxSimultaneousDownloads: jdMaxConcurrentAnimes,
+		Updates:                    a.updatesCenterOrDisabled,
 	}
 	if a.sharedLogger != nil {
 		services.Logger = a.sharedLogger

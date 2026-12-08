@@ -1,5 +1,5 @@
-# Builds the Windows release artifacts: the NSIS installer and the portable
-# binary.
+# Builds the Windows release artifacts: the NSIS installer, the bare exe the
+# in-app updater downloads, and that updater's signed manifest.json.
 #
 # Called by release.yml on a `v*` tag, and runnable on its own from the Actions
 # tab so the Windows build can be proven between releases.
@@ -12,6 +12,11 @@ name: Build Windows
 
 on:
   workflow_call:
+    secrets:
+      # PEM private key from `wails3 updater genkey`; its public half is
+      # internal/desktop/updater_public_key.pem. Required on a tag build.
+      UPDATER_SIGNING_KEY:
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -192,17 +197,68 @@ jobs:
             Write-Host "$exe reports ProductVersion $found"
           }
 
-      # Only the installer ships. Wails still builds the bare
-      # build/bin/autoreas-bridge.exe -- NSIS wraps it, and the ldflags readback
-      # above reads it -- but Bridge is an installed application: it registers
-      # auto-start, lives in the system tray, and expects a fixed install
-      # location. A portable copy of it is a second, unsupported shape of the
-      # product, and it shipped with blank Windows file properties besides.
+      # The installer is how Bridge is installed. The bare exe is the in-app
+      # updater's payload: an installed copy downloads it and swaps its own
+      # exe in the per-user install folder. It is not a portable distribution
+      # -- Bridge registers auto-start, lives in the tray and expects the
+      # installer's layout -- and the release notes point users at the
+      # installer. Its name carries `windows` and `amd64` so the manifest
+      # infers the platform; the installer never enters the manifest.
       - name: Stage the release artifacts
         run: |
           $version = '${{ steps.version.outputs.version }}'
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item 'build/bin/autoreas-bridge-amd64-installer.exe' "dist/autoreas-bridge-$version-windows-amd64-installer.exe"
+          Copy-Item 'build/bin/autoreas-bridge.exe' "dist/autoreas-bridge-$version-windows-amd64.exe"
+
+      # The in-app updater (internal/desktop/app_updater.go) reads manifest.json
+      # from the latest release and installs only artifacts signed by the key
+      # embedded in the app. A tag build without the signing key fails here, so
+      # no release ships an update every installed copy would reject. `verify`
+      # re-checks the signed files against the embedded public key, which also
+      # catches a secret that does not match it. Artifact URLs point at this
+      # tag's immutable download path, not at /latest/.
+      - name: Sign the update manifest
+        env:
+          UPDATER_SIGNING_KEY: ${{ secrets.UPDATER_SIGNING_KEY }}
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          if (-not $env:UPDATER_SIGNING_KEY) {
+            if ($env:GITHUB_REF_TYPE -eq 'tag') { throw "UPDATER_SIGNING_KEY is not set: a release must ship a signed update manifest" }
+            Write-Host "No UPDATER_SIGNING_KEY outside a tag build: no update manifest"
+            exit 0
+          }
+          # The release notes Settings › Updates shows are this version's
+          # CHANGELOG.md section, the same text the release body carries.
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $section = @()
+          $inside = $false
+          foreach ($line in Get-Content CHANGELOG.md) {
+            if ($line.StartsWith("## [$version]")) { $inside = $true; continue }
+            if ($inside -and $line.StartsWith('## [')) { break }
+            if ($inside) { $section += $line }
+          }
+          $notesArgs = @()
+          if (($section -join '').Trim()) {
+            [System.IO.File]::WriteAllText($notes, ($section -join "`n").Trim())
+            $notesArgs = @('-notes-file', $notes)
+          } else {
+            Write-Host "CHANGELOG.md has no '## [$version]' section: the manifest carries no release notes"
+          }
+          $key = Join-Path $env:RUNNER_TEMP 'updater.key'
+          try {
+            Set-Content -Path $key -Value $env:UPDATER_SIGNING_KEY -Encoding ascii
+            $prefix = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/v$version"
+            wails3 updater manifest -version $version -key $key -url-prefix $prefix @notesArgs -output dist/manifest.json "dist/autoreas-bridge-$version-windows-amd64.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item -Force -ErrorAction SilentlyContinue $key
+          }
+          wails3 updater verify -manifest dist/manifest.json -publickey internal/desktop/updater_public_key.pem
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Write the Windows checksums
+        run: |
           $sums = Get-ChildItem dist -File | ForEach-Object {
             '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
           }

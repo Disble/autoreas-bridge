@@ -99,3 +99,9 @@ export const DOWNLOADS_CONFIG_KEY = downloadsKeys.key('config');
 
 /** Key of the per-anime download readiness the schedule panel and the solo download share; no event invalidates it. */
 export const DOWNLOADS_READINESS_KEY = downloadsKeys.key('readiness');
+
+/** Keys of the update reads; `updates.changed` invalidates their prefix `updatesKeys.all` (`BRIDGE_INVALIDATIONS`). */
+export const updatesKeys = defineQueryKeys('updates');
+
+/** Key of the update snapshot Settings › Updates, the update toasts and the Settings rail chip share. */
+export const UPDATES_STATUS_KEY = updatesKeys.key('status');

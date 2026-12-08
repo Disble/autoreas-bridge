@@ -4,7 +4,7 @@ description: "Trigger: release, version bump, semver, build the installer, regen
 license: Apache-2.0
 metadata:
   author: autoreas-bridge
-  version: "3.0.1"
+  version: "3.1.0"
   scope: project
   updates: living
 ---
@@ -131,6 +131,8 @@ nor a local build leaves anything to commit besides the version bump itself.
 ### What CI publishes
 
 - `autoreas-bridge-X.Y.Z-windows-amd64-installer.exe`
+- `autoreas-bridge-X.Y.Z-windows-amd64.exe` — the in-app updater's payload (see below)
+- `manifest.json` — the signed update manifest the installed app reads
 - `autoreas-bridge-X.Y.Z-linux-amd64.tar.gz`
 - `autoreas-bridge-X.Y.Z-linux-amd64.deb`
 - `SHA256SUMS-windows-amd64.txt`, `SHA256SUMS-linux-amd64.txt`
@@ -140,11 +142,25 @@ rather than assumed. `SHA256SUMS-linux-amd64.txt` covers both Linux artifacts, w
 roughly twice the length of the Windows one — a useful readback check that the tarball and the
 `.deb` were both hashed.
 
-**The portable Windows `.exe` is deliberately not published.** Bridge is an
-installed application — it registers auto-start, lives in the system tray, and
-expects a fixed install location. Wails still builds it and NSIS wraps it; it
-just never becomes a release asset. It also carried blank Windows file
-properties while the installer's were correct.
+**The bare Windows `.exe` is the update payload, not a portable build.** Bridge
+is an installed application — it registers auto-start, lives in the system tray,
+and expects the installer's layout — so users install with the installer. The
+installed app (Windows release builds only, `internal/desktop/app_updater.go`)
+reads `https://github.com/Disble/autoreas-bridge/releases/latest/download/manifest.json`,
+downloads the exe it names from this tag's download path, checks its ed25519
+signature against the key embedded in the app
+(`internal/desktop/updater_public_key.pem`) and swaps its own exe. That swap runs
+unelevated, which is why the installer is per-user
+(`%LOCALAPPDATA%\Programs\Autoreas Bridge`, `WAILS_INSTALL_SCOPE "user"` in
+`project.nsi`) since the first per-user release; 2.11.0 and older installed under
+Program Files and must be uninstalled by hand before installing a per-user build.
+
+**The signing key.** `manifest.json` is signed in CI with the repository secret
+`UPDATER_SIGNING_KEY`: the PEM private key `wails3 updater genkey` wrote, whose
+public half is `internal/desktop/updater_public_key.pem`. The owner keeps the
+private key outside the repository. Never commit it, never print it, and never
+replace the public key casually: every installed copy accepts only signatures
+from the key it shipped with, so a new key strands them until users reinstall.
 
 ### The guards CI runs, and what each one catches
 
@@ -158,6 +174,8 @@ that ships something broken. Do not remove one to make a run pass.
 | `go list -f '{{.GoFiles}}' ./internal/tray` contains `systray_bindings_windows_cgo.go` | CGO off ⇒ the no-op tray vars stay, `Start()` still returns nil, the installer ships a dead tray |
 | `go version -m` contains `-X <pkg>.bridgeVersion=X.Y.Z` and `-tags=production` | a Taskfile that stopped handing the declared version to the linker (it echoes the flag, it does not prove the symbol resolved) |
 | `TestBridgeVersionIsStampable` with a probe `-X` | an unstamped build whose exported backups are labelled `dev` |
+| tag build without `UPDATER_SIGNING_KEY` fails "Sign the update manifest" | a release whose `manifest.json` is missing, so no installed copy ever sees it |
+| `wails3 updater verify -publickey internal/desktop/updater_public_key.pem` over the staged `dist/` | a secret that does not match the embedded key: every installed copy would reject the update |
 | CHANGELOG section exists for the tag | a release with empty notes |
 | tagged commit is on `main` | a release cut from unmerged `dev` |
 
@@ -253,6 +271,7 @@ explicitly which runtime checks were smoke-tested versus left unverified.
   the version and the production flags reach the build.
 - `.github/workflows/release.yml` — tag trigger, branch guard, publish step.
 - `.github/workflows/build-windows.yml` / `build-linux.yml` — the two builds.
-- `build/windows/nsis/project.nsi` — the hand-maintained installer script.
+- `build/windows/nsis/project.nsi` — the hand-maintained installer script (per-user scope).
+- `internal/desktop/app_updater.go` — the in-app updater's version gate, manifest URL and key pin.
 - `docs/learning-log.md` — why entries, including the blank-exe-metadata finding.
 - `AGENTS.md` → "Pre-commit Gate" — gate contents and timing.

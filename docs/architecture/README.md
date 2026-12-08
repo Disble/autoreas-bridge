@@ -32,6 +32,7 @@ that touches that code.
 | `contexts/settings/overview.md` | Touching `internal/settings` or a preference binding: the `settings` module, its bindings, the `app_settings` keys and the Library and auto-start panels |
 | `contexts/notifications/overview.md` | Touching `internal/notification` or the notification center: the `notifications` module, its bindings, records, events, the rail badge and the toasts |
 | `contexts/season/overview.md` | Touching `internal/season` or its bindings: the `season` module, its ports, events, storage, invariants and the season source adapter |
+| `contexts/updates/overview.md` | Touching `internal/updates` or Settings › Updates: the update center, its states and failure step-back, the automatic check, the `updates.changed` event, the update toasts and the Settings rail chip |
 
 ### Cross-cutting
 
