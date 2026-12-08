@@ -27,6 +27,8 @@ import { createReadinessSource } from '../../../infrastructure/readiness/readine
 import { SEASON_MATCHING_FINISHED_EVENT_NAME } from '../../../infrastructure/season-source/season-source.constants';
 import { createSeasonSource } from '../../../infrastructure/season-source/season-source.helpers';
 import { createSettingsSource } from '../../../infrastructure/settings-source/settings-source.helpers';
+import { UPDATES_CHANGED_EVENT_NAME } from '../../../infrastructure/updates-source/updates-source.constants';
+import { createUpdatesSource } from '../../../infrastructure/updates-source/updates-source.helpers';
 import { createRuntimeEventSource } from '../../../infrastructure/wails-bindings.helpers';
 import { createInvalidationRegistry } from '../invalidation-bridge/invalidation-bridge.helpers';
 import { createBridgeQueryClient } from '../query-client/query-client.helpers';
@@ -41,6 +43,7 @@ import {
   NOTIFICATIONS_UNREAD_COUNT_KEY,
   notificationsKeys,
   SEASON_ANIMES_KEY,
+  updatesKeys,
 } from '../query-keys/query-keys.constants';
 import { createReadinessGate } from '../readiness-gate/readiness-gate.helpers';
 
@@ -111,6 +114,9 @@ export const BRIDGE_ACTIVITY_RECORDER_SOURCE = createActivityRecorderSource();
 /** The `settings` module's bindings: the library root, auto-start, keymap and daily season check time reads and commands. */
 export const BRIDGE_SETTINGS_SOURCE = createSettingsSource();
 
+/** The update commands of Settings › Updates, served by the always-ready shell handle. */
+export const BRIDGE_UPDATES_SOURCE = createUpdatesSource();
+
 /** The notification center's reads and commands, served by the `notifications` module. */
 export const BRIDGE_NOTIFICATION_CENTER_SOURCE = createNotificationCenterSource();
 
@@ -170,4 +176,5 @@ export const BRIDGE_INVALIDATIONS = createInvalidationRegistry([
   { event: SEASON_MATCHING_FINISHED_EVENT_NAME, queryKeys: [SEASON_ANIMES_KEY] },
   ...DOWNLOAD_RUN_EVENT_NAMES.map((event) => ({ event, queryKeys: [DOWNLOADS_SCHEDULE_KEY, DOWNLOADS_RUNS_KEY] })),
   { event: MISSED_SCHEDULE_SETTLED_EVENT_NAME, queryKeys: [DOWNLOADS_SCHEDULE_KEY] },
+  { event: UPDATES_CHANGED_EVENT_NAME, queryKeys: [updatesKeys.all] },
 ]);
