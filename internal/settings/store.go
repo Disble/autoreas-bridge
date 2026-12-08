@@ -21,6 +21,7 @@ import (
 const (
 	keyLibraryRoot   = "library.root"
 	keyAutoStart     = "system.auto_start"
+	keyAutoUpdate    = "system.auto_update_check"
 	keyEpisodeRename = "downloads.rename_episodes"
 	keyAPIAddr       = "api.addr"
 	keyKeymap        = "keyboard.keymap"
@@ -93,6 +94,22 @@ func (s *SQLiteStore) AutoStartEnabled(ctx context.Context) (bool, error) {
 // SetAutoStartEnabled persists the user's login-launch preference.
 func (s *SQLiteStore) SetAutoStartEnabled(ctx context.Context, enabled bool) error {
 	return s.Set(ctx, keyAutoStart, formatBool(enabled))
+}
+
+// AutoUpdateCheckEnabled returns the automatic update check preference. Missing
+// settings default to enabled; a check only looks for a version and never
+// downloads or installs one.
+func (s *SQLiteStore) AutoUpdateCheckEnabled(ctx context.Context) (bool, error) {
+	value, err := s.Get(ctx, keyAutoUpdate)
+	if err != nil {
+		return false, err
+	}
+	return value != "false", nil
+}
+
+// SetAutoUpdateCheckEnabled persists the user's automatic update check preference.
+func (s *SQLiteStore) SetAutoUpdateCheckEnabled(ctx context.Context, enabled bool) error {
+	return s.Set(ctx, keyAutoUpdate, formatBool(enabled))
 }
 
 // EpisodeRenameEnabled reports whether a downloaded episode should be renamed to

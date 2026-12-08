@@ -6,12 +6,12 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
+	"github.com/wailsapp/wails/v3/pkg/updater"
 	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"testing"
-	"time"
 )
 
 // TestUpdatesEnabledOnlyForWindowsReleaseStamps proves dev and malformed
@@ -39,14 +39,16 @@ func TestUpdatesEnabledOnlyForWindowsReleaseStamps(t *testing.T) {
 	}
 }
 
-// TestEnableUpdatesLeavesDisabledBuildsUntouched proves a closed gate returns
-// no tray action before touching the Wails app (nil here would panic).
-func TestEnableUpdatesLeavesDisabledBuildsUntouched(t *testing.T) {
-	if action := enableUpdates(nil, "dev", "windows"); action != nil {
-		t.Fatalf("dev build got an update action")
-	}
-	if action := enableUpdates(nil, "2.11.0", "linux"); action != nil {
-		t.Fatalf("linux build got an update action")
+// TestNewUpdatesCenterIsDisabledOutsideWindowsReleases proves a closed gate
+// returns a disabled center that reports the running version, without touching
+// the Wails app (nil here would panic).
+func TestNewUpdatesCenterIsDisabledOutsideWindowsReleases(t *testing.T) {
+	tests := []struct{ version, goos string }{{"dev", "windows"}, {"2.11.0", "linux"}}
+	for _, tc := range tests {
+		status := newUpdatesCenter(nil, tc.version, tc.goos, nil).Status()
+		if status.Enabled || status.CurrentVersion != tc.version {
+			t.Fatalf("%s on %s: status = %+v", tc.version, tc.goos, status)
+		}
 	}
 }
 
@@ -66,6 +68,9 @@ func TestNewUpdaterConfigPinsEmbeddedKeyAndEndpointProvider(t *testing.T) {
 	if len(cfg.Providers) != 1 || cfg.Providers[0].Name() != "endpoint" {
 		t.Fatalf("expected one endpoint provider, got %v", cfg.Providers)
 	}
+	if cfg.Window != updater.WindowNone {
+		t.Fatalf("Window = %v, want updater.WindowNone", cfg.Window)
+	}
 }
 
 // TestEmbeddedUpdaterPublicKeyIsEd25519 proves the pinned key parses as the
@@ -82,41 +87,6 @@ func TestEmbeddedUpdaterPublicKeyIsEd25519(t *testing.T) {
 	}
 	if _, ok := key.(ed25519.PublicKey); !ok {
 		t.Fatalf("embedded updater key is %T, want ed25519.PublicKey", key)
-	}
-}
-
-// TestSingleFlightIgnoresCallsWhileRunning proves a second tray click during a
-// running update check starts nothing, and a click after it finishes runs again.
-func TestSingleFlightIgnoresCallsWhileRunning(t *testing.T) {
-	release := make(chan struct{})
-	started := make(chan struct{}, 3)
-	run := singleFlight(func() {
-		started <- struct{}{}
-		<-release
-	})
-
-	done := make(chan struct{})
-	go func() { run(); close(done) }()
-	<-started
-	overlapped := make(chan struct{})
-	go func() { run(); close(overlapped) }()
-	select {
-	case <-overlapped:
-	case <-time.After(2 * time.Second):
-		close(release)
-		t.Fatalf("overlapping call blocked instead of returning at once")
-	}
-	close(release)
-	<-done
-
-	if got := len(started); got != 0 {
-		t.Fatalf("expected the overlapping call to be ignored, %d extra runs started", got)
-	}
-	release = make(chan struct{})
-	close(release)
-	run()
-	if got := len(started); got != 1 {
-		t.Fatalf("expected a call after the first finished to run, got %d runs", got)
 	}
 }
 
