@@ -271,12 +271,14 @@ earlier task-by-task history lives in the work-unit commits, not here:
     the paired-device list; `sync.device_acknowledged` → the paired-device list; a notification →
     `notificationsKeys.all`; an archive → the unread count; `season.matching_finished` → the season
     rows; every download run event → the schedule and the run history; a settled missed day → the
-    schedule.
+    schedule; `updates.changed` → `updatesKeys.all`, the shared update snapshot
+    (`UPDATES_STATUS_KEY`, read by `useUpdateStatus`; `../contexts/updates/overview.md`).
   - Key factories, one per context (`shared/query/query-keys/query-keys.constants.ts`): `episodesKeys`,
     `animeKeys` (`list`, `detail`, `cover`, `cover-preview`, `watch-history`, `anime-watch-history`),
     `animeEditorKeys`, `devicesKeys`, `activityKeys`, `backupKeys`, `settingsKeys` (with
     `SETTINGS_SEASON_CHECK_TIME_KEY`), `notificationsKeys`, `seasonKeys` (with `SEASON_ANIMES_KEY`;
-    `SEASON_CURRENT_KEY` lives in `shared/season/season.constants.ts`) and `downloadsKeys`.
+    `SEASON_CURRENT_KEY` lives in `shared/season/season.constants.ts`), `downloadsKeys` and
+    `updatesKeys` (with `UPDATES_STATUS_KEY`).
   - Ports and adapters, each adapter built once in the composition module
     `shared/query/bridge-runtime/bridge-runtime.constants.ts` (ports in `shared/contracts/`):
     `BRIDGE_EPISODES_SOURCE` (`EpisodesSource` and `EpisodeCommandsSource`),
@@ -290,6 +292,7 @@ earlier task-by-task history lives in the work-unit commits, not here:
     `''` is a cancel, a failed dialog rejects), `BRIDGE_METADATA_LOOKUP_SOURCE`
     (`infrastructure/metadata-lookup-source/`), `BRIDGE_SEASON_SOURCE` (`SeasonSource` and
     `SeasonQuerySource`), `BRIDGE_DOWNLOADS_SOURCE`, `BRIDGE_BACKUP_SOURCE`,
+    `BRIDGE_UPDATES_SOURCE` (`UpdatesSource`, `infrastructure/updates-source/`),
     `BRIDGE_FRONTEND_ERROR_REPORTER` and `BRIDGE_EVENT_SOURCE`. Each read rejects with a `BridgeError`
     (`unavailable` when the binding never attaches), never `[]`.
   - Season mode is `useSeasonMode` (`shared/season/season-mode/use-season-mode.ts`): the open-season

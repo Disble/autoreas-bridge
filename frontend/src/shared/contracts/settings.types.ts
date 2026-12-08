@@ -34,6 +34,10 @@ export interface SettingsSource {
   readonly previewLibraryRootChange: (path: string) => Promise<LibraryRootChangePreview>;
   readonly getAutoStartEnabled: () => Promise<boolean>;
   readonly setAutoStartEnabled: (enabled: boolean) => Promise<void>;
+  /** Whether Bridge checks for a new version at startup and once a day. */
+  readonly getAutoUpdateCheckEnabled: () => Promise<boolean>;
+  /** Persists the automatic update check preference. */
+  readonly setAutoUpdateCheckEnabled: (enabled: boolean) => Promise<void>;
   /** The persisted keymap document, opaque here; `''` means nothing has been rebound. */
   readonly getKeymap: () => Promise<string>;
   /** Persists the keymap document verbatim; `''` clears it back to the shipped defaults. */

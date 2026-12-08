@@ -4,6 +4,7 @@ import { NotificationNavigationListener } from '../NotificationNavigationListene
 import { NotificationToasts } from '../NotificationToasts';
 import { NotificationsNavBadge } from '../../features/navigation/NotificationsNavBadge/NotificationsNavBadge';
 import { SeasonNavBadge } from '../../features/navigation/SeasonNavBadge/SeasonNavBadge';
+import { UpdateNavBadge } from '../../features/navigation/UpdateNavBadge/UpdateNavBadge';
 import { SyncStatusChip } from '../../features/navigation/SyncStatusChip/SyncStatusChip';
 import { APP_LAYOUT_NAV_GROUPS } from '../../shared/navigation/app-layout.constants';
 import { flattenNavItems } from '../../shared/navigation/app-layout.helpers';
@@ -73,6 +74,7 @@ export function AppLayout() {
                     <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap opacity-0 transition-opacity duration-150 group-hover/rail:opacity-100 group-focus-within/rail:opacity-100">
                       {label}
                       {to === '/season' ? <SeasonNavBadge /> : null}
+                      {to === '/settings' ? <UpdateNavBadge /> : null}
                     </span>
                   </NavLink>
                 ))}

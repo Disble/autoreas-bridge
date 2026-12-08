@@ -57,7 +57,7 @@ For the readiness, failure codes and query runtime it relies on, read
 |---|---|---|
 | `notification.push` | a notification is delivered to the WebView (`ui_toast.go`) | toasts (`use-backend-event-resolver.ts`); `BRIDGE_INVALIDATIONS` re-reads every `notificationsKeys` query (list and unread count) |
 | `notification.archived` | `ArchiveNotifications` committed | toasts drop the archived records; the center list drops them in place (`use-notification-center-sync.ts`); `BRIDGE_INVALIDATIONS` re-reads the unread count |
-| `notification.navigate` | a `navigation.open` action press, a "View details" press or a Windows toast body press | `NotificationNavigationListener` routes to the carried route |
+| `notification.navigate` | a `navigation.open` action press, a "View details" press, a Windows toast body press or the tray "Buscar actualizaciones" item (`/settings?tab=updates`) | `NotificationNavigationListener` routes to the carried route |
 
 ## Storage
 
@@ -86,7 +86,7 @@ For the readiness, failure codes and query runtime it relies on, read
 
 - Screens and features: the notification center (`frontend/src/features/notifications/ui/`
   `NotificationCenterPanel`, `NotificationTable`, `NotificationDetail`, `NotificationSelectionBar`,
-  `NotificationFilterBar`), the toasts (`NotificationToasts`), and the rail badge
+  `NotificationFilterBar`), the toasts (`NotificationToasts`; its update resolver `use-update-toast-resolver.ts` pushes the update failure and "Update ready" toasts from the shared update status, `../updates/overview.md`), and the rail badge
   (`frontend/src/features/navigation/NotificationsNavBadge`).
 - Source port and adapter: `NotificationCenterSource`
   (`frontend/src/shared/contracts/notification-center.types.ts`), `createNotificationCenterSource`

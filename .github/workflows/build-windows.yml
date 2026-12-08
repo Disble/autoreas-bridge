@@ -228,11 +228,28 @@ jobs:
             Write-Host "No UPDATER_SIGNING_KEY outside a tag build: no update manifest"
             exit 0
           }
+          # The release notes Settings › Updates shows are this version's
+          # CHANGELOG.md section, the same text the release body carries.
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $section = @()
+          $inside = $false
+          foreach ($line in Get-Content CHANGELOG.md) {
+            if ($line.StartsWith("## [$version]")) { $inside = $true; continue }
+            if ($inside -and $line.StartsWith('## [')) { break }
+            if ($inside) { $section += $line }
+          }
+          $notesArgs = @()
+          if (($section -join '').Trim()) {
+            [System.IO.File]::WriteAllText($notes, ($section -join "`n").Trim())
+            $notesArgs = @('-notes-file', $notes)
+          } else {
+            Write-Host "CHANGELOG.md has no '## [$version]' section: the manifest carries no release notes"
+          }
           $key = Join-Path $env:RUNNER_TEMP 'updater.key'
           try {
             Set-Content -Path $key -Value $env:UPDATER_SIGNING_KEY -Encoding ascii
             $prefix = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/v$version"
-            wails3 updater manifest -version $version -key $key -url-prefix $prefix -output dist/manifest.json "dist/autoreas-bridge-$version-windows-amd64.exe"
+            wails3 updater manifest -version $version -key $key -url-prefix $prefix @notesArgs -output dist/manifest.json "dist/autoreas-bridge-$version-windows-amd64.exe"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } finally {
             Remove-Item -Force -ErrorAction SilentlyContinue $key

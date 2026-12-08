@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/updater"
 	"github.com/wailsapp/wails/v3/pkg/updater/providers/endpoint"
@@ -63,20 +62,9 @@ func newUpdaterConfig(version string) (updater.Config, error) {
 		CurrentVersion: version,
 		Providers:      []updater.Provider{provider},
 		PublicKey:      updaterPublicKey,
+		// The in-app Updates tab is the update UI; Wails opens no window of its own.
+		Window: updater.WindowNone,
 	}, nil
-}
-
-// singleFlight returns a call that runs fn unless an earlier call is still
-// running, in which case it returns at once without running fn.
-func singleFlight(fn func()) func() {
-	var running atomic.Bool
-	return func() {
-		if !running.CompareAndSwap(false, true) {
-			return
-		}
-		defer running.Store(false)
-		fn()
-	}
 }
 
 // refreshUninstallDisplayVersion rewrites the uninstall entry's version when

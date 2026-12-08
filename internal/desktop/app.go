@@ -31,6 +31,7 @@ import (
 	bridgeSync "autoreas-bridge/internal/sync"
 	"autoreas-bridge/internal/tracerbullet"
 	"autoreas-bridge/internal/tray"
+	"autoreas-bridge/internal/updates"
 	"autoreas-bridge/internal/watchhistory"
 )
 
@@ -84,7 +85,8 @@ type App struct {
 	newEventQueue              func(db *sql.DB) eventLogStopper
 	eventQueue                 eventLogStopper
 	trayManager                tray.Manager
-	checkForUpdates            func() // set in Run (shell.go) from enableUpdates (app_updater_wiring.go); nil when updates are off
+	checkForUpdates            func()          // set in Run (shell.go) to openUpdatesTab; nil when updates are off
+	updatesCenter              *updates.Center // set in Run (shell.go); updatesCenterOrDisabled supplies a disabled one before
 	tracerBulletRunner         tracerBulletRunner
 	catchUpContext             context.Context // NOSONAR godre:S8242 -- a lifetime, not a request scope: WithCancel(ctx) in startup, cancelled by catchUpCancel in shutdown.
 	catchUpCancel              context.CancelFunc
@@ -156,6 +158,8 @@ type appSettingsStore interface {
 	SetLibraryRoot(ctx context.Context, path string) error
 	AutoStartEnabled(ctx context.Context) (bool, error)
 	SetAutoStartEnabled(ctx context.Context, enabled bool) error
+	AutoUpdateCheckEnabled(ctx context.Context) (bool, error)
+	SetAutoUpdateCheckEnabled(ctx context.Context, enabled bool) error
 	EpisodeRenameEnabled(ctx context.Context) (bool, error)
 	SetEpisodeRenameEnabled(ctx context.Context, enabled bool) error
 	APIAddr(ctx context.Context) (string, error)
@@ -273,6 +277,7 @@ func (a *App) startup(ctx context.Context) {
 	// leaving readinessService nil and every Downloads panel reporting
 	// "Download readiness unavailable".
 	a.reconcileAutoStart(ctx)
+	a.startUpdateAutoCheck(ctx)
 	a.startDownloadOrchestration(ctx)
 	a.startEpisodeBackfill()
 	a.wireNotificationCenterIntentExecutor()

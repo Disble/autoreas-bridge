@@ -1,42 +1,16 @@
-import { Card, Tabs } from '@heroui/react';
-import { PREFERENCES_ROUTE_TABS } from '../../../shared/preferences/preferences-route.constants';
+import { PreferencesTabs } from '../../../shared/preferences/PreferencesTabs/PreferencesTabs';
 import { PageHeader } from '../../../shared/ui/PageHeader/PageHeader';
+import { PREFERENCES_ROUTE_TABS } from './preferences-route.constants';
 
 /**
- * PreferencesRoute renders the Options workspace tabs and their colocated
- * settings panels.
+ * PreferencesRoute renders the Options workspace: the page header and the
+ * URL-driven settings tabs.
  */
 export function PreferencesRoute() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Settings" />
-
-      <Tabs defaultSelectedKey="library">
-        <Tabs.ListContainer className="w-fit max-w-full whitespace-nowrap">
-          <Tabs.List aria-label="Options categories">
-            {PREFERENCES_ROUTE_TABS.map((tab) => (
-              <Tabs.Tab key={tab.id} id={tab.id}>
-                {tab.label}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs.ListContainer>
-
-        {PREFERENCES_ROUTE_TABS.map(({ id, label, description, Panel }) => (
-          <Tabs.Panel key={id} id={id}>
-            <Card>
-              <Card.Header>
-                <Card.Title>{label}</Card.Title>
-                <Card.Description>{description}</Card.Description>
-              </Card.Header>
-              <Card.Content>
-                <Panel />
-              </Card.Content>
-            </Card>
-          </Tabs.Panel>
-        ))}
-      </Tabs>
+      <PreferencesTabs tabs={PREFERENCES_ROUTE_TABS} />
     </div>
   );
 }

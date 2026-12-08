@@ -19,6 +19,9 @@ func TestEveryPreferenceReadFailsWithoutADatabase(t *testing.T) {
 	if _, err := store.AutoStartEnabled(ctx); err == nil {
 		t.Fatal("AutoStartEnabled: expected an error when settings store has no database")
 	}
+	if _, err := store.AutoUpdateCheckEnabled(ctx); err == nil {
+		t.Fatal("AutoUpdateCheckEnabled: expected an error when settings store has no database")
+	}
 	if _, err := store.EpisodeRenameEnabled(ctx); err == nil {
 		t.Fatal("EpisodeRenameEnabled: expected an error when settings store has no database")
 	}

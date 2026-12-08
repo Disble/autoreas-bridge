@@ -84,3 +84,10 @@ export const NOTIFICATION_TOAST_ROWS_TESTID = 'notification-toast-rows';
 
 /** Test id for the toast's footer action row. */
 export const NOTIFICATION_TOAST_ACTIONS_TESTID = 'notification-toast-actions';
+
+/** Deduplication key prefix for an update failure toast; the failure's sequence follows it. */
+export const UPDATE_FAILURE_TOAST_ID_PREFIX = 'update-failure-';
+
+/** Deduplication key prefix for the "Update ready" toast; the ready version follows it. */
+export const UPDATE_READY_TOAST_ID_PREFIX = 'update-ready-';
+

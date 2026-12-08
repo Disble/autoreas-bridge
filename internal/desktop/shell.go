@@ -15,7 +15,10 @@ func Run(assets embed.FS) error {
 	app := NewApp()
 	shell := buildAppOptions(app, assets)
 	wailsApp := application.New(shell.App)
-	app.checkForUpdates = enableUpdates(wailsApp, bridgeVersion, runtime.GOOS)
+	app.updatesCenter = newUpdatesCenter(wailsApp, bridgeVersion, runtime.GOOS, app.emitUpdatesChanged)
+	if app.updatesCenter.Status().Enabled {
+		app.checkForUpdates = app.openUpdatesTab
+	}
 	window := wailsApp.Window.NewWithOptions(shell.Window)
 	window.RegisterHook(events.Common.WindowClosing, hideOnClose(func() { window.Hide() }))
 	return wailsApp.Run()

@@ -5,6 +5,7 @@ import { useAppToastController } from './use-app-toast-controller';
 import { useBackendEventResolver } from './use-backend-event-resolver';
 import { useIntakeDiscardResolver } from './use-intake-discard-resolver';
 import { useMissedScheduleResolver } from './use-missed-schedule-resolver';
+import { useUpdateToastResolver } from './use-update-toast-resolver';
 
 /**
  * Hosts every app notification through a single HeroUI `ToastProvider`
@@ -20,6 +21,7 @@ export function NotificationToasts() {
   useBackendEventResolver(push, remove);
   useMissedScheduleResolver(push, remove);
   useIntakeDiscardResolver(push, remove);
+  useUpdateToastResolver(push, remove);
 
   return (
     <ToastProvider placement="top end" queue={appToastQueue}>

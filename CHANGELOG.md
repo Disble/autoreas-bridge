@@ -23,10 +23,15 @@ called out explicitly under its release.
 
 ### Added
 
-- Bridge can update itself. Choose "Buscar actualizaciones" in the tray menu: Bridge checks for a newer release, downloads it, verifies its signature and offers to restart into the new version. No administrator permission is needed.
+- Bridge can update itself. In Settings › Updates, Bridge checks for a newer release, downloads it, verifies its signature and offers to restart into the new version, and it shows what is new in that release. No administrator permission is needed.
+- Bridge checks for updates automatically when it starts and once a day. It never downloads or installs a version without you. You can turn the automatic check off with the switch in Settings › Updates.
+- While a new version is found or ready, Settings in the navigation shows an "Update" chip, and Bridge shows a notification when the download is ready to restart into or when an update fails.
+- If you quit Bridge before restarting into a downloaded update, the download is discarded and runs again the next time you update.
 
 ### Changed
 
+- The tray item "Buscar actualizaciones" now opens Settings › Updates and starts the check there, instead of opening a separate update window.
+- Settings has a fifth tab, Updates. Its address can be opened directly with `?tab=updates`, and the other tabs keep the selected tab in the address as well.
 - Bridge now installs for your user, in your profile's `AppData\Local\Programs` folder, instead of for all users under Program Files. Installing, updating and uninstalling no longer ask for administrator permission. The installer still includes everything it included before, WebView2 setup included.
 - Uninstalling now also removes Bridge's WebView2 cache from your profile. Your library, settings and history are not touched.
 
