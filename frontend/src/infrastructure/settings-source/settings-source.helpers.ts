@@ -1,10 +1,12 @@
 import {
   GetAutoStartEnabled,
+  GetAutoUpdateCheckEnabled,
   GetKeymap,
   GetLibraryRoot,
   GetSeasonCheckTime,
   PreviewLibraryRootChange,
   SetAutoStartEnabled,
+  SetAutoUpdateCheckEnabled,
   SetKeymap,
   SetLibraryRoot,
   SetSeasonCheckTime,
@@ -43,6 +45,9 @@ export function createSettingsSource(): SettingsSource {
       callSettingsBinding<LibraryRootChangePreview>('PreviewLibraryRootChange', () => PreviewLibraryRootChange(path)),
     getAutoStartEnabled: () => callSettingsBinding('GetAutoStartEnabled', () => GetAutoStartEnabled()),
     setAutoStartEnabled: (enabled) => callSettingsBinding('SetAutoStartEnabled', () => SetAutoStartEnabled(enabled)),
+    getAutoUpdateCheckEnabled: () => callSettingsBinding('GetAutoUpdateCheckEnabled', () => GetAutoUpdateCheckEnabled()),
+    setAutoUpdateCheckEnabled: (enabled) =>
+      callSettingsBinding('SetAutoUpdateCheckEnabled', () => SetAutoUpdateCheckEnabled(enabled)),
     getKeymap: () => callSettingsBinding('GetKeymap', () => GetKeymap()),
     setKeymap: (document) => callSettingsBinding('SetKeymap', () => SetKeymap(document)),
     getSeasonCheckTime: () => callSettingsBinding('GetSeasonCheckTime', GetSeasonCheckTime),

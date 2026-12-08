@@ -22,6 +22,10 @@ async function callSettings(method: string): Promise<unknown> {
       return source.previewLibraryRootChange('F:/Anime');
     case 'getAutoStartEnabled':
       return source.getAutoStartEnabled();
+    case 'getAutoUpdateCheckEnabled':
+      return source.getAutoUpdateCheckEnabled();
+    case 'setAutoUpdateCheckEnabled':
+      return source.setAutoUpdateCheckEnabled(false);
     case 'getKeymap':
       return source.getKeymap();
     case 'setKeymap':
@@ -42,6 +46,8 @@ const SETTINGS_CALLS = [
   ['previewLibraryRootChange', 'PreviewLibraryRootChange'],
   ['getAutoStartEnabled', 'GetAutoStartEnabled'],
   ['setAutoStartEnabled', 'SetAutoStartEnabled'],
+  ['getAutoUpdateCheckEnabled', 'GetAutoUpdateCheckEnabled'],
+  ['setAutoUpdateCheckEnabled', 'SetAutoUpdateCheckEnabled'],
   ['getKeymap', 'GetKeymap'],
   ['setKeymap', 'SetKeymap'],
   ['getSeasonCheckTime', 'GetSeasonCheckTime'],
@@ -78,6 +84,8 @@ describe('settings-source', () => {
       PreviewLibraryRootChange: vi.fn().mockResolvedValue(preview),
       GetAutoStartEnabled: vi.fn().mockResolvedValue(true),
       SetAutoStartEnabled: vi.fn().mockResolvedValue(undefined),
+      GetAutoUpdateCheckEnabled: vi.fn().mockResolvedValue(true),
+      SetAutoUpdateCheckEnabled: vi.fn().mockResolvedValue(undefined),
       GetKeymap: vi.fn().mockResolvedValue(''),
       SetKeymap: vi.fn().mockResolvedValue(undefined),
       GetSeasonCheckTime: vi.fn().mockResolvedValue('21:00'),
@@ -92,6 +100,9 @@ describe('settings-source', () => {
     await expect(source.previewLibraryRootChange('F:/Anime')).resolves.toBe(preview);
     await expect(source.getAutoStartEnabled()).resolves.toBe(true);
     await expect(source.setAutoStartEnabled(false)).resolves.toBeUndefined();
+    await expect(source.getAutoUpdateCheckEnabled()).resolves.toBe(true);
+    await expect(source.setAutoUpdateCheckEnabled(false)).resolves.toBeUndefined();
+    expect(app.SetAutoUpdateCheckEnabled).toHaveBeenCalledWith(false);
     // An empty keymap is a valid "nothing rebound" answer, passed through as the opaque document it is.
     await expect(source.getKeymap()).resolves.toBe('');
     await expect(source.setKeymap('{"version":1,"bindings":{}}')).resolves.toBeUndefined();
