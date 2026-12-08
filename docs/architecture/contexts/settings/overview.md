@@ -32,6 +32,7 @@ For the readiness, failure codes and query runtime it relies on, read
 | `internal/desktop/app_api_address.go` | `GetAPIAddress`, `SetAPIAddress`, the startup address resolution |
 | `internal/desktop/app_download_rename.go` | `SetEpisodeRenameEnabled` and the download service's read seam |
 | `internal/desktop/app_season_check_time.go` | `GetSeasonCheckTime`, `SetSeasonCheckTime` and the season schedule store |
+| `internal/desktop/app_updates.go` | `GetAutoUpdateCheckEnabled`, `SetAutoUpdateCheckEnabled` (the update bindings of the `shell` handle live there too; `../updates/overview.md`) |
 
 ## Ports and adapters
 
@@ -73,7 +74,7 @@ None: no binding emits an event, and no frontend query is invalidated by one.
 `bridge.db`, table `app_settings(key, value)` (created by `internal/sync`); a missing row is the unset
 state. Keys: `library.root`, `system.auto_start` (anything but `"false"` is enabled),
 `downloads.rename_episodes` (`"true"` enables), `api.addr`, `keyboard.keymap` (opaque document),
-`season.availability_check_time`.
+`season.availability_check_time`, `system.auto_update_check` (anything but `"false"` is enabled; the automatic update check, read by `updates.Center.RunAutoCheck` on every tick).
 
 ## Invariants
 
@@ -90,7 +91,8 @@ state. Keys: `library.root`, `system.auto_start` (anything but `"false"` is enab
 ## Frontend
 
 - Screen: Options (`frontend/src/shared/preferences/preferences-route.constants.ts`), panels
-  `features/preferences/ui/LibraryRootPanel` and `features/preferences/ui/AutoStartPanel`.
+  `features/preferences/ui/LibraryRootPanel`, `features/preferences/ui/AutoStartPanel` and
+  `features/preferences/ui/UpdatesPanel` (the fifth tab, `updates`, after Shortcuts; its source, toasts and rail chip are in `../updates/overview.md`). The tabs render through `shared/preferences/PreferencesTabs/`, which keeps the selected tab in the `?tab=` search parameter (`usePreferencesTabs`); a missing or unknown value selects Library.
 - Source port and adapter: `SettingsSource` (`frontend/src/shared/contracts/settings.types.ts`),
   `createSettingsSource` (`frontend/src/infrastructure/settings-source/settings-source.helpers.ts`),
   built once as `BRIDGE_SETTINGS_SOURCE` in `shared/query/bridge-runtime/bridge-runtime.constants.ts`.
@@ -120,7 +122,7 @@ state. Keys: `library.root`, `system.auto_start` (anything but `"false"` is enab
   (`use-anime-create-bootstrap.ts`) and season intake (`use-intake-panel.ts`) read the library root
   through `BRIDGE_SETTINGS_SOURCE.getLibraryRoot` under `settingsKeys.key('library-root')`, the cache
   entry this panel uses; the season intake check time (`IntakeCheckTime`) reads and saves through
-  `getSeasonCheckTime` / `setSeasonCheckTime` under `SETTINGS_SEASON_CHECK_TIME_KEY`. The episode
+  `getSeasonCheckTime` / `setSeasonCheckTime` under `SETTINGS_SEASON_CHECK_TIME_KEY`; the Updates tab switch reads and saves through `getAutoUpdateCheckEnabled` / `setAutoUpdateCheckEnabled` under `settingsKeys.key('auto-update-check')`. The episode
   rename switch saves through `BRIDGE_DOWNLOADS_SOURCE.setEpisodeRenameEnabled`
   (`../downloads/overview.md`).
 - Season mode has no preferences read-model: Today and the schedule panel derive it from the

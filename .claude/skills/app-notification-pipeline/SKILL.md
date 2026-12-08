@@ -3,7 +3,7 @@ name: app-notification-pipeline
 description: "Global app notification pipeline using Chain of Responsibility. Use when adding a new notification source (backend push events, store-driven notices, etc.), modifying the toast controller, or debugging why a notification does not appear. Keywords: notification, toast, resolver, AppNotification, push, remove, pipeline, chain of responsibility, missed schedule, backend event."
 metadata:
   author: autoreas-bridge
-  version: "1.1.0"
+  version: "1.2.0"
   scope: project
   updates: living
 ---
@@ -58,6 +58,7 @@ const { push, remove } = useAppToastController();
 useBackendEventResolver(push, remove);
 useMissedScheduleResolver(push, remove);
 useIntakeDiscardResolver(push, remove);
+useUpdateToastResolver(push, remove);
 useMyNotificationResolver(push, remove); // ← one line
 ```
 
@@ -111,6 +112,7 @@ A hook that receives stable `push` and `remove` callbacks. Called once at the to
 | `features/notifications/ui/NotificationToasts/use-backend-event-resolver.ts` | Resolver: `notification.push` events → ephemeral toasts |
 | `features/notifications/ui/NotificationToasts/use-missed-schedule-resolver.ts` | Resolver: `useMissedScheduleNotice` store state → decision/failure toasts |
 | `features/notifications/ui/NotificationToasts/use-intake-discard-resolver.ts` | Resolver: season store `lastDiscard` → intake discard Undo toast |
+| `features/notifications/ui/NotificationToasts/use-update-toast-resolver.ts` | Resolver: shared update status (`useUpdateStatus`) → update failure danger toast and persistent "Update ready" success toast with a Restart action; pure decisions in `update-toast.helpers.ts` |
 | `features/notifications/ui/NotificationToasts/notification-resolver.constants.ts` | Shared constants (LEVEL_TO_SEVERITY, toast IDs) |
 
 ## Constraints
