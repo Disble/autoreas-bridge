@@ -14,6 +14,22 @@ called out explicitly under its release.
 
 ## [Unreleased]
 
+**Before installing this version, uninstall the previous one.** Autoreas Bridge 2.11.0 and older installed for all users under Program Files; this version installs for your user only, so the old copy would otherwise stay behind. Your library, settings and history are kept: they live in your user profile, not in the install folder.
+
+1. Quit Autoreas Bridge from its tray icon.
+2. Open Settings → Apps → Installed apps, find Autoreas Bridge and uninstall it. Windows asks for administrator permission this one time.
+3. Download and run the file ending in `-windows-amd64-installer.exe` from this page. It needs no administrator permission. The plain `.exe` and `manifest.json` on this page are for the in-app updater; you do not need to download them.
+4. Open Autoreas Bridge once, so it starts with Windows again if you had that turned on.
+
+### Added
+
+- Bridge can update itself. Choose "Buscar actualizaciones" in the tray menu: Bridge checks for a newer release, downloads it, verifies its signature and offers to restart into the new version. No administrator permission is needed.
+
+### Changed
+
+- Bridge now installs for your user, in your profile's `AppData\Local\Programs` folder, instead of for all users under Program Files. Installing, updating and uninstalling no longer ask for administrator permission. The installer still includes everything it included before, WebView2 setup included.
+- Uninstalling now also removes Bridge's WebView2 cache from your profile. Your library, settings and history are not touched.
+
 ## [2.11.0] — 2026-12-07
 
 ### Changed
