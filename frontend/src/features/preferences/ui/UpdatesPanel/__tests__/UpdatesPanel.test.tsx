@@ -82,6 +82,8 @@ describe('UpdatesPanel', () => {
     renderPanel(createSource(snapshot({ state, progress: { written: 1_048_576, total: 2_097_152 } })));
 
     expect(await screen.findByRole('button', { name: button as RegExp })).toBeInTheDocument();
+    expect(screen.getByText('2.12.0')).toBeInTheDocument();
+    expect(screen.queryByText('Autoreas Bridge')).not.toBeInTheDocument();
     if (title === '') {
       expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
     } else {
