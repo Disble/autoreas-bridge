@@ -80,6 +80,10 @@ func (m *SystrayManager) Start(config Config) error {
 		}
 
 		openItem := addMenuItem("Abrir", "Abrir la ventana principal")
+		if config.OnCheckUpdates != nil {
+			updateItem := addMenuItem("Buscar actualizaciones", "Buscar una nueva versión de Autoreas Bridge")
+			go listenMenuItem(updateItem, config.OnCheckUpdates)
+		}
 		exitItem := addMenuItem("Salir", "Salir de Autoreas Bridge")
 
 		go listenMenuItem(openItem, config.OnOpen)

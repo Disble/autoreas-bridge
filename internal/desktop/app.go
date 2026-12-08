@@ -84,6 +84,7 @@ type App struct {
 	newEventQueue              func(db *sql.DB) eventLogStopper
 	eventQueue                 eventLogStopper
 	trayManager                tray.Manager
+	checkForUpdates            func() // set by Run when updates are enabled (app_updater.go)
 	tracerBulletRunner         tracerBulletRunner
 	catchUpContext             context.Context // NOSONAR godre:S8242 -- a lifetime, not a request scope: WithCancel(ctx) in startup, cancelled by catchUpCancel in shutdown.
 	catchUpCancel              context.CancelFunc

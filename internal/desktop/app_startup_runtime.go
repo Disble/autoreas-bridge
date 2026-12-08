@@ -130,10 +130,11 @@ func (a *App) configureTray(ctx context.Context) bool {
 		return true
 	}
 	a.startupErr = a.trayManager.Start(tray.Config{
-		Icon:    tray.DefaultIcon,
-		Tooltip: tray.DefaultTooltip,
-		OnOpen:  a.openMainWindow,
-		OnExit:  a.requestQuit,
+		Icon:           tray.DefaultIcon,
+		Tooltip:        tray.DefaultTooltip,
+		OnOpen:         a.openMainWindow,
+		OnExit:         a.requestQuit,
+		OnCheckUpdates: a.checkForUpdates,
 	})
 	if a.startupErr != nil {
 		return false
