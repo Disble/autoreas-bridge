@@ -14,6 +14,10 @@ called out explicitly under its release.
 
 ## [Unreleased]
 
+## [2.12.0] — 2026-12-08
+
+No wire changes: REST and WS contracts are unchanged from 2.11.0.
+
 **Before installing this version, uninstall the previous one.** Autoreas Bridge 2.11.0 and older installed for all users under Program Files; this version installs for your user only, so the old copy would otherwise stay behind. Your library, settings and history are kept: they live in your user profile, not in the install folder.
 
 1. Quit Autoreas Bridge from its tray icon.
