@@ -230,7 +230,7 @@ describe('parseReleaseNotes', () => {
 });
 
 describe('toUpdatesModel', () => {
-  it('assembles the identity row, section and notes of an available release', () => {
+  it('assembles the version row, section and notes of an available release', () => {
     const release = { version: '2.13.0', notes: '### Added\n- One', publishedAt: '', size: 0 };
     const model = toUpdatesModel(snapshot({ state: 'available', release, lastCheckedAt: '2027-01-14T11:55:00Z' }), NOW);
 

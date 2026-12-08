@@ -15,7 +15,7 @@ export interface UpdatesPanelProps {
 /** The update command the primary button runs. */
 export type UpdatesAction = 'check' | 'download' | 'restart';
 
-/** The primary button of the identity row for one update step. */
+/** The primary button of the version row for one update step. */
 export interface UpdatesButton {
   /** The visible label. */
   readonly label: string;

@@ -56,7 +56,7 @@ export function formatReleaseLine(release: UpdateRelease): string {
 }
 
 /**
- * Chooses the primary button of the identity row for the snapshot's step.
+ * Chooses the primary button of the version row for the snapshot's step.
  * @param status The update snapshot.
  * @returns The label, the command a press runs, and whether it is pending or disabled.
  */
