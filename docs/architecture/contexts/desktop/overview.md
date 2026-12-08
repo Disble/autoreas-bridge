@@ -15,7 +15,8 @@ For module readiness, failure codes and the `shared/query` layer the frontend re
 
 - Owns: the `App` struct and its bindings; the startup and shutdown order; the system tray, window
   and auto-start; the module readiness registry's writer and the module handles; the mapping of
-  binding failures to codes (`application.Options.MarshalError`); the events forwarded to the WebView.
+  binding failures to codes (`application.Options.MarshalError`); the events forwarded to the WebView;
+  in-app updates (the Wails `app.Updater` configuration and the per-user uninstall entry's version).
 - Does not own: domain rules and state (each bounded context under `internal/`, for example
   `contexts/anime/overview.md`, `contexts/downloads/overview.md`, `contexts/observability/overview.md`);
   the HTTP/WebSocket API for mobile (`internal/api`, `internal/realtime`), which it only constructs
@@ -27,7 +28,8 @@ For module readiness, failure codes and the `shared/query` layer the frontend re
 |---|---|
 | `main.go` (repository root) | embeds `frontend/dist`, serves the `internal/cfclearance` solver mode, calls `desktop.Run(assets)` |
 | `internal/desktop/options.go` | builds `ShellOptions`: the `application.Options` (the `App` as the bound service and `appLifecycle` as a second one, single-instance lock, `MarshalError`, embedded assets and, under `wails3 dev`, the asset retry of an unreachable Vite: `asset_dev_retry.go`, 4 attempts spaced by `App.assetRetryDelay`, 250 ms when unset, which is what `NewApp` leaves, each after the Wails proxy's own ~2.5 s retry) and the hidden main window `main` |
-| `internal/desktop/shell.go` | `Run` (creates the application and the window, registers `hideOnClose`) and `appLifecycle`, the service whose `ServiceStartup`/`ServiceShutdown` run `startup`/`shutdown`; it is separate because every exported `App` method is a binding |
+| `internal/desktop/app_updater.go`, `app_updater_wiring.go`, `app_updater_registry_{windows,other}.go`, `updater_public_key.pem` | in-app updates: `updatesEnabled` (Windows and a stamped `MAJOR.MINOR.PATCH` `bridgeVersion` only, so a `"dev"` build never updates), `newUpdaterConfig` (the `endpoint` provider reading `https://github.com/Disble/autoreas-bridge/releases/latest/download/manifest.json`, the embedded ed25519 key as `PublicKey`, which makes signatures mandatory), `refreshUninstallDisplayVersion` (rewrites `DisplayVersion` of the HKCU uninstall entry when it belongs to the running install, because the exe swap bypasses NSIS), and `enableUpdates`, which `Run` calls to initialize `app.Updater` and return the tray's update-check action |
+| `internal/desktop/shell.go` | `Run` (creates the application, enables updates, creates the window, registers `hideOnClose`) and `appLifecycle`, the service whose `ServiceStartup`/`ServiceShutdown` run `startup`/`shutdown`; it is separate because every exported `App` method is a binding |
 | `internal/desktop/wails_runtime.go` | the Wails-backed defaults of the runtime seams (emit, window, quit, browser, clipboard, dialogs), the main-window lookup, and `dialogSelection` (a dismissed dialog is no selection) |
 | `internal/desktop/app.go` | the `App` struct, `NewApp`, `startup`, `shutdown`, window and quit hooks |
 | `internal/desktop/app_defaults.go` | default constructors for every injectable seam (tests replace them) |
@@ -46,13 +48,16 @@ Measured on `feat/async-state-standard`: 69 non-test files in `internal/desktop`
 - Driving: Wails calls the bindings (every exported `App` method, `application.NewService(app)` in
   `options.go`), the `appLifecycle` service (`ServiceStartup` → `startup`, `ServiceShutdown` →
   `shutdown`), and `onSecondInstanceLaunch`. Closing the window runs `hideOnClose` (hide, cancel the
-  close); `Quit` destroys the window without it. The tray calls `openMainWindow` and `requestQuit`.
+  close); `Quit` destroys the window without it. The tray calls `openMainWindow`, `requestQuit` and,
+  when updates are enabled, `checkForUpdates` ("Buscar actualizaciones"), which runs
+  `app.Updater.CheckAndInstall` on its own goroutine: Wails' built-in update window checks, downloads,
+  verifies the signature, swaps the exe and offers the restart.
   Wails cancels the startup context on shutdown, so `shutdown` runs on `context.WithoutCancel` of it
   and the HTTP server and event queues still drain.
 - Driven: the services of each bounded context, held today as `App` fields; the Wails runtime
   through the injected functions `emitFn`, `hideWindow`, `showWindow`, `unminimiseWindow`, `quitApp`,
   `openURL`, `copyText` and the file pickers, whose defaults (`wails_runtime.go`) reach the running
-  application through `application.Get()` and the window named `main`; the system tray (`tray.Manager`); the Windows Run key (`autoStartReconciler`).
+  application through `application.Get()` and the window named `main`; the system tray (`tray.Manager`); the Windows Run key (`autoStartReconciler`); the Wails updater (`app.Updater`) and the HKCU uninstall entry (`uninstallEntry`).
 - Target shape (ADR-032 §3): a binding reaches its services only through
   `a.modules.<context>.Use(func(services) (T, error))`. The mechanism exists (`internal/modules`
   package documentation says how to create a handle); domain modules move their services into a
@@ -180,6 +185,12 @@ memory and starts over with every process.
   whenever a Go file or any `tools/checkarchitecture/` file (the baseline included) is staged, and in
   `pre-merge-commit` always.
 - `internal/apperr` codes equal `internal/apperr/error-codes.json` (`TestCodesMatchTheSharedJSON`).
+- In-app updates run only for a Windows release build and accept only manifests signed by the
+  embedded key (`TestUpdatesEnabledOnlyForWindowsReleaseStamps`,
+  `TestEmbeddedUpdaterPublicKeyIsEd25519`). They need the per-user install
+  (`build/windows/nsis/project.nsi`, `WAILS_INSTALL_SCOPE "user"`): the swap runs with the app's
+  unelevated token. The uninstall key name in `app_updater_registry_windows.go` mirrors that
+  script's `UNINST_KEY_NAME`.
 
 ## Frontend
 
@@ -241,6 +252,8 @@ memory and starts over with every process.
 | Process start | `main.go` → `desktop.Run` → `application.New` → `appLifecycle.ServiceStartup` → `App.startup` (`internal/desktop/shell.go`, `app.go`) |
 | Process exit | `appLifecycle.ServiceShutdown` → `App.shutdown` (`internal/desktop/shell.go`, `app.go`) |
 | Second launch | `App.onSecondInstanceLaunch` (`internal/desktop/app.go`) |
+| Tray "Buscar actualizaciones" | `App.checkForUpdates`, set by `enableUpdates` (`internal/desktop/app_updater_wiring.go`) |
+| Updater swap helper | the same exe relaunched with `WAILS_UPDATER_HELPER=1`; `application.New` handles it first and exits |
 | Readiness | `internal/desktop/app_readiness.go` `GetReadiness`, event `bridge.readiness` |
 | Today schedule and day badges | `internal/desktop/app_runtime.go` `GetEpisodeSchedule`, `GetEpisodeDayCounts` (handle `episodes`) |
 | Editor durations card (section, re-analysis, cancel, save) | `internal/desktop/app_episode_editor.go` `GetEpisodeDurationSection`, `ReanalyzeEpisodeDurations`, `CancelEpisodeReanalysis`, `SaveEpisodeDurations` (handle `episodes`) |

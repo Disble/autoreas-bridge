@@ -15,6 +15,12 @@ Unicode true
 ## project name). wails_tools.nsh only defines this key name when it is not already set.
 !define UNINST_KEY_NAME "autoreas-bridgeAutoreas Bridge"
 
+## Per-user install. The in-app updater (Wails pkg/updater) replaces the running exe with the
+## app's own unelevated token, so the install folder must be writable by the user. This scope
+## makes wails_tools.nsh request no elevation, write the uninstall entry under HKCU, and place
+## shortcuts in the current user's profile. Must be defined before the include below.
+!define WAILS_INSTALL_SCOPE "user"
+
 !include "wails_tools.nsh"
 
 # The version information for this two must consist of 4 parts
@@ -55,8 +61,8 @@ ManifestDPIAware true
 
 Name "${INFO_PRODUCTNAME}"
 OutFile "..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe" # Name of the installer's file, written next to the app in build/bin.
-# Per-machine install under Program Files, in the folder the Wails v2 installer used.
-InstallDir "$PROGRAMFILES64\autoreas-bridge\${INFO_PRODUCTNAME}"
+# Per-user install, writable without elevation (see WAILS_INSTALL_SCOPE above).
+InstallDir "$LOCALAPPDATA\Programs\${INFO_PRODUCTNAME}"
 ShowInstDetails show # This will always show the installation details.
 
 Function .onInit
@@ -86,6 +92,7 @@ Section "uninstall"
 
     # WebView2 user data. Wails v3 leaves WebviewUserDataPath unset, so WebView2 falls back to
     # %AppData%\<exe name> (internal/webview2/pkg/edge/chromium.go), the folder v2 used too.
+    # bridge.db lives in %AppData%\Autoreas\data and is not touched here.
     RMDir /r "$AppData\${PRODUCT_EXECUTABLE}"
 
     RMDir /r $INSTDIR
