@@ -4,10 +4,13 @@ import {
   BULLET_LINE,
   BYTES_PER_MB,
   CHECK_BUTTON_LABEL,
+  CHECKING_SECTION_DESCRIPTION,
+  CHECKING_SECTION_TITLE,
   DEV_BUILD_LINE,
   DEV_SECTION_DESCRIPTION,
   DEV_SECTION_TITLE,
   DOWNLOAD_BAR_LABEL,
+  DOWNLOADING_DESCRIPTION,
   HEADING_LINE,
   MONTH_ABBREVIATIONS,
   NEVER_CHECKED_LINE,
@@ -100,17 +103,20 @@ export function toCheckedLine(status: UpdateStatus, now: number): string {
 /**
  * Builds the status section of the snapshot's step.
  * @param status The update snapshot.
- * @returns The section, or `null` for idle and checking (and a release step without a release).
+ * @returns The section, or `null` while idle (and for a release step without a release).
  */
 export function toUpdatesSection(status: UpdateStatus): UpdatesSection | null {
   if (!status.enabled) {
     return { title: DEV_SECTION_TITLE, description: DEV_SECTION_DESCRIPTION, icon: 'code', tone: 'neutral', bar: null, showNotes: false };
   }
+  if (status.state === 'checking') {
+    return { title: CHECKING_SECTION_TITLE, description: CHECKING_SECTION_DESCRIPTION, icon: 'spinner', tone: 'neutral', bar: null, showNotes: false };
+  }
   if (status.state === 'up-to-date') {
     return {
       title: UP_TO_DATE_TITLE,
       description: `${status.currentVersion} is the newest release on GitHub.`,
-      icon: 'shield',
+      icon: 'check',
       tone: 'success',
       bar: null,
       showNotes: false,
@@ -133,7 +139,7 @@ export function toUpdatesSection(status: UpdateStatus): UpdatesSection | null {
       };
     }
     case 'downloading':
-      return { title: `Downloading ${release.version}`, description: '', icon: 'download', tone: 'accent', bar: toDownloadBar(status), showNotes: true };
+      return { title: `Downloading ${release.version}`, description: DOWNLOADING_DESCRIPTION, icon: 'download', tone: 'accent', bar: toDownloadBar(status), showNotes: true };
     case 'verifying':
       return {
         title: `Verifying ${release.version}`,
@@ -234,7 +240,6 @@ export function toUpdatesModel(status: UpdateStatus, now: number): UpdatesPanelM
     checkedLine: toCheckedLine(status, now),
     button: toUpdatesButton(status),
     section,
-    isUpToDate: status.enabled && status.state === 'up-to-date',
     notes: section?.showNotes === true && status.release !== null ? parseReleaseNotes(status.release.notes) : [],
     showAutoCheck: status.enabled,
   };
