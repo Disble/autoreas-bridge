@@ -185,7 +185,7 @@ is never cancelled halfway by a second push.
 ### Shared build shape
 
 Both platform jobs, in order: check out, set up Go from `go.mod`, set up Bun
-(pinned to `1.3.11`, kept in sync with `frontend/package.json` →
+(pinned to `1.5.0`, kept in sync with `frontend/package.json` →
 `packageManager`), then install the **Wails CLI resolved from `go.mod`** rather
 than pinned a second time — the CLI that generates the bindings and the library
 the app links against must be the same version.

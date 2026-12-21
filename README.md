@@ -181,7 +181,7 @@ need to attach a proxy when a phone misbehaves.
 | **State** | [Zustand](https://zustand.docs.pmnd.rs) | Small, unopinionated stores for cross-feature state. |
 | **Drag and drop** | [`@dnd-kit/react`](https://next.dndkit.com) | Pointer-based, React 19 + StrictMode safe, works inside WebView2. |
 | **Charts / icons / QR** | [Nivo](https://nivo.rocks), [Iconify](https://iconify.design), [`qrcode`](https://github.com/soldair/node-qrcode) | |
-| **Build tooling** | [Bun 1.3](https://bun.sh), [Vite 8](https://vite.dev), [TypeScript 6](https://www.typescriptlang.org) | |
+| **Build tooling** | [Bun 1.5](https://bun.sh), [Vite 8](https://vite.dev), [TypeScript 6](https://www.typescriptlang.org) | |
 | **Testing** | `go test`, [Vitest](https://vitest.dev) + Testing Library, [Stryker](https://stryker-mutator.io) & [ditto](https://github.com/Disble/ditto) for mutation testing | |
 | **Quality gates** | [Lefthook](https://lefthook.dev), [golangci-lint](https://golangci-lint.run) (+ custom plugin), [ESLint 9](https://eslint.org) flat config, [Fallow](https://www.npmjs.com/package/fallow), [SonarQube](https://www.sonarsource.com) | |
 | **CI/CD** | GitHub Actions | Tag-triggered cross-platform build and release. |
@@ -239,7 +239,7 @@ up by copying that file, or use the in-app backup export.
 | Tool | Version | Notes |
 | --- | --- | --- |
 | [Go](https://go.dev/dl/) | 1.27+ | Matches the `go` directive in `go.mod`. |
-| [Bun](https://bun.sh/) | 1.3+ | Node.js works too, but the scripts and lockfile assume Bun. |
+| [Bun](https://bun.sh/) | 1.5+ | Node.js works too, but the scripts and lockfile assume Bun. |
 | [Wails CLI](https://wails.io) (`wails3`) | v3.1.0 | **Not optional** — see below. |
 | Platform SDK | — | Windows: WebView2 runtime (preinstalled on Windows 11). Linux: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`. |
 
@@ -473,6 +473,14 @@ powershell -ExecutionPolicy Bypass -File scripts/lint.ps1 -Profile all
 bun --cwd="frontend" run render:smoke
 ```
 
+`bun run lint` and `bun run typecheck` are the Bun 1.5 native entrypoints
+(`bun lint --no-script .` and `bun check`) over the existing `eslint.config.js`
+and tsconfig. Measured 2026-12-21 on Windows with Bun 1.5.0, medians of three
+interleaved runs: lint 6345 ms (ESLint 9.39.5) → 630 ms, typecheck 10918 ms
+(tsc 6.0.2) → 443 ms (TypeScript 7.1.2), with byte-identical lint stdout (exit 1,
+2313 pre-existing errors) and passing types. ESLint 9 and TypeScript 6 stay
+pinned for the `dharness` staged gate.
+
 `-Profile all` is `base` plus `advanced`: `base` is stock golangci-lint,
 `advanced` builds the tracked plugin, and some rules — `gocognit` among them —
 exist **only** in the plugin. Running `-Profile base` and reading `0 issues` is
@@ -488,7 +496,7 @@ judge, so a docs-only commit runs almost nothing):
 | --- | --- |
 | **Go** | `gofmt` guard · file-size guard · architecture guard · `golangci-lint` (base + plugin) · `go vet` · `go test ./... -cover` |
 | **Repo** | app-icon guard (`genicons -check`) · OpenAPI contract guard |
-| **Frontend** | TypeScript typecheck · ESLint 9 flat config (delivery purity, dumb-UI rules, hook anatomy, strict colocation, readonly props, JSDoc, no import cycles, cognitive complexity, 500-line max) · Vitest · render smoke · layout smoke · Stryker mutation testing on staged lines |
+| **Frontend** | Bun `bun check` typecheck · ESLint 9 flat config (delivery purity, dumb-UI rules, hook anatomy, strict colocation, readonly props, JSDoc, no import cycles, cognitive complexity, 500-line max) · Vitest · render smoke · layout smoke · Stryker mutation testing on staged lines |
 
 > [!TIP]
 > Give `git commit` a generous timeout (≥ 5 minutes). A killed commit leaves the
