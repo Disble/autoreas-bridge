@@ -54,7 +54,14 @@ deleted, and are worth naming so they are not restored from memory:
 ## Commands
 
 ```bash
-bun --cwd="frontend" run lint          # the small local pass
+bun --cwd="frontend" run lint          # bun lint --no-script . over eslint.config.js
 bun --cwd="frontend" run doctor:react  # the react-doctor governance pass
-bun --cwd="frontend" run validate      # lint + typecheck
+bun --cwd="frontend" run validate      # lint + typecheck (bun check)
 ```
+
+`run lint` and `run typecheck` are the Bun 1.5 native entrypoints; the ESLint 9
+flat config and the pinned ESLint/TypeScript 6 packages stay in place for the
+`dharness` staged gate. Measured 2026-12-21 on Windows with Bun 1.5.0, medians of
+three interleaved runs: lint 6345 ms (ESLint 9.39.5) → 630 ms and typecheck
+10918 ms (tsc 6.0.2) → 443 ms (TypeScript 7.1.2), with byte-identical lint
+stdout (exit 1, 2313 pre-existing errors) and passing types.
