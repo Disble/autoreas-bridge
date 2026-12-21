@@ -239,7 +239,7 @@ up by copying that file, or use the in-app backup export.
 | Tool | Version | Notes |
 | --- | --- | --- |
 | [Go](https://go.dev/dl/) | 1.27+ | Matches the `go` directive in `go.mod`. |
-| [Bun](https://bun.sh/) | 1.5+ | Node.js works too, but the scripts and lockfile assume Bun. |
+| [Bun](https://bun.sh/) | 1.5+ | **Required** — the frontend scripts call `bun lint` and `bun check`, which Node.js alone cannot run. |
 | [Wails CLI](https://wails.io) (`wails3`) | v3.1.0 | **Not optional** — see below. |
 | Platform SDK | — | Windows: WebView2 runtime (preinstalled on Windows 11). Linux: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`. |
 
