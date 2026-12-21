@@ -194,6 +194,12 @@ func shouldSkipDir(path string) bool {
 		return false
 	case strings.Contains(normalized, "/.git"):
 		return true
+	case normalized == ".git":
+		// The repository's own .git directory (git objects and review-tool
+		// candidate views) is not this repository's source. The walker passes
+		// root-relative paths, so the root-level .git never has a leading slash;
+		// pruning the directory here prunes its whole tree.
+		return true
 	case strings.Contains(normalized, "/frontend/dist"):
 		return true
 	case strings.Contains(normalized, "/frontend/node_modules"):
