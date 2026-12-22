@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { AnimeDesktopActionsSource } from '../../../../shared/contracts/anime-editor-source.types';
 import type { ApplyScheduleResult, SeasonSource } from '../../../../shared/contracts/season.types';
 import {
@@ -32,7 +32,8 @@ import { useOrderingBoardStoreBindings } from './use-ordering-board-store-bindin
  * exposes Duplicate/Delete, and autosaves the draft (debounced) once the user edits it; a
  * reload restores that draft. Apply saves + reconciles the schedule; Reset discards the
  * draft; Reopen makes an applied board editable again. Each command runs through
- * `useBridgeMutation` and then re-reads the live board; a rejected apply shows
+ * `useBridgeMutation` and then re-reads the live board. Editing is locked while Apply or
+ * Reset runs, since that re-read replaces the board; a rejected apply shows
  * its message on the season banner and a successful one clears it. All
  * derivation is pure. Covers resolve once per anime on the loaded board.
  *
@@ -45,6 +46,9 @@ export function useOrderingBoard(
   coverSource: SeasonCoverSource = BRIDGE_ANIME_SOURCE,
   desktopActionsSource: AnimeDesktopActionsSource = BRIDGE_ANIME_DESKTOP_ACTIONS_SOURCE,
 ) {
+  // 2. State
+  const [isReplacingBoard, setIsReplacingBoard] = useState(false);
+
   // 3. Context/3rd Party Hooks
   const {
     closeSeason,
@@ -76,6 +80,7 @@ export function useOrderingBoard(
   // 5. Derived State
   // A past season (viewed from history) locks the board just like an applied one.
   const readOnly = isOrderingBoardReadOnly(board, isPastSeason);
+  const isEditingLocked = readOnly || isReplacingBoard;
 
   // 6. Callbacks
   // Resolves `undefined` when the apply rejected: its mutation already showed why on the banner,
@@ -84,16 +89,22 @@ export function useOrderingBoard(
     if (hasDuplicateWeekdayPlacements(state)) {
       return { status: ORDERING_DUPLICATE_WEEKDAY_ERROR, applied: 0, failed: [] };
     }
-    await saveDraft(serializeDraft(state));
-    const result = await applySchedule().catch(() => undefined);
-    clearEdits();
-    await load();
-    return result;
+    setIsReplacingBoard(true);
+    try {
+      await saveDraft(serializeDraft(state));
+      const result = await applySchedule().catch(() => undefined);
+      clearEdits();
+      await load();
+      return result;
+    } finally {
+      setIsReplacingBoard(false);
+    }
   }, [saveDraft, applySchedule, state, load, clearEdits]);
   // Reset clears the saved draft too, or the reload would restore the edits it discards.
   const onReset = useCallback(() => {
     clearEdits();
-    void saveDraft(ORDERING_EMPTY_DRAFT).then(load);
+    setIsReplacingBoard(true);
+    void saveDraft(ORDERING_EMPTY_DRAFT).then(load).finally(() => setIsReplacingBoard(false));
   }, [saveDraft, load, clearEdits]);
   const onReopen = useCallback(async () => {
     await reopenOrdering();
@@ -122,6 +133,8 @@ export function useOrderingBoard(
     scheduledCount,
     hasInvalidWeekdayPlacements,
     readOnly,
+    /** Whether cards, Reset and Apply are disabled: a read-only board, or an Apply or Reset still running. */
+    isEditingLocked,
     isPastSeason,
     isHistoricalLoading,
     historicalRecorded,

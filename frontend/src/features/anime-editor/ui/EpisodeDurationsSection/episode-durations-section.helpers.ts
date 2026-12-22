@@ -298,8 +298,9 @@ export function toEpisodeDurationsOverview(
 }
 
 /** Why re-analysis cannot start now, or nothing when it can. */
-function reanalyzeBlocker(load: EpisodeDurationsLoad, isRunning: boolean): string | undefined {
+function reanalyzeBlocker(load: EpisodeDurationsLoad, isRunning: boolean, isSaving: boolean): string | undefined {
   if (isRunning) return 'Analyzing…';
+  if (isSaving) return 'Saving…';
   if (load.status !== 'ready') return undefined;
   if (load.section.folderStatus === 'none') return 'Set a folder first';
   return load.section.folderStatus === 'missing' ? 'Folder not found' : undefined;
@@ -307,12 +308,13 @@ function reanalyzeBlocker(load: EpisodeDurationsLoad, isRunning: boolean): strin
 
 /**
  * The icon-only re-analysis button. Its disabled reason lives in the accessible
- * name and the tooltip, because a disabled button gets no hover of its own.
+ * name and the tooltip, because a disabled button gets no hover of its own. It
+ * waits for a running save, which clears the draft a confirmed review adds to.
  */
-export function toEpisodeReanalyzeButton(load: EpisodeDurationsLoad, isRunning: boolean): EpisodeReanalyzeButtonView {
-  const reason = reanalyzeBlocker(load, isRunning);
+export function toEpisodeReanalyzeButton(load: EpisodeDurationsLoad, isRunning: boolean, isSaving: boolean): EpisodeReanalyzeButtonView {
+  const reason = reanalyzeBlocker(load, isRunning, isSaving);
   return {
-    isDisabled: isRunning || load.status !== 'ready' || reason !== undefined,
+    isDisabled: load.status !== 'ready' || reason !== undefined,
     ariaLabel: reason === undefined ? EPISODE_REANALYZE_LABEL : `${EPISODE_REANALYZE_LABEL} (${reason})`,
     tooltip: reason === undefined ? EPISODE_REANALYZE_LABEL : `${EPISODE_REANALYZE_LABEL} · ${reason}`,
   };

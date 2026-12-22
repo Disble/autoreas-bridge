@@ -157,6 +157,20 @@ export interface AnimeEditorRecordState {
    */
   readonly recordLoadError?: string;
   readonly retainsAttemptedDraft: boolean;
+  /**
+   * The draft a restore or repeat compares the form with, set until the record
+   * they reload settles: fields that differ from it survive that reload.
+   */
+  readonly draftAtCall?: AnimeEditorDraft;
+  /** How many settled reads have replaced the draft. */
+  readonly settledReads: number;
+}
+
+/** What one record call was pressed on: the anime, its draft and the reads settled by that moment. */
+export interface AnimeEditorCallOrigin {
+  readonly animeId: string;
+  readonly draft: AnimeEditorDraft;
+  readonly settledReads: number;
 }
 
 /** HeroUI toast variant that reports one editor action result. */

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { NotificationPushSource } from '../../../../../shared/contracts/notification-push.types';
-import type { NotificationCenterSource, NotificationRow } from '../../../../../shared/contracts/notification-center.types';
+import type { NotificationCenterSource, NotificationPage, NotificationRow } from '../../../../../shared/contracts/notification-center.types';
 import { useNotificationCenterSync } from '../use-notification-center-sync';
 import { createCenterSource, notificationsQueryWrapper } from './notification-center.test-support';
 
@@ -183,6 +183,69 @@ describe('useNotificationCenterSync (live updates)', () => {
     // a user who paged three times where they were.
     await waitFor(() => expect(result.current.rows.map((row) => row.id)).toEqual([3, 1]));
     expect(listNotifications).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a record archived, and another marked read, while an older page was loading', async () => {
+    let answerOlderPage: (page: NotificationPage) => void = () => undefined;
+    const listNotifications = vi
+      .fn()
+      .mockResolvedValueOnce({ items: [makeRow(4), makeRow(3), makeRow(2)], nextCursor: 'cursor-1', appliedLimit: 3, totalEver: 4, degraded: false })
+      .mockReturnValueOnce(new Promise<NotificationPage>((resolve) => { answerOlderPage = resolve; }));
+    const push = makePushSource();
+    const source = makeSource(listNotifications);
+    const { result } = renderHook(() =>
+      useNotificationCenterSync({ source, pushSource: push.source, unreadOnly: false, view: 'active' }), { wrapper: notificationsQueryWrapper().wrapper },
+    );
+    await waitFor(() => expect(result.current.rows).toHaveLength(3));
+    act(() => result.current.onLoadMore());
+
+    act(() => {
+      push.emitArchived([3]);
+      result.current.applyReadState([2], true);
+    });
+    await act(async () => answerOlderPage({ items: [makeRow(1)], appliedLimit: 3, totalEver: 4, degraded: false }));
+
+    expect(result.current.rows.map((row) => [row.id, row.readAtMs !== undefined])).toEqual([[4, false], [2, true], [1, false]]);
+    expect(result.current.hasNextPage).toBe(false);
+  });
+
+  it('drops an older page that answers after a refetch rebuilt the list under another cursor', async () => {
+    let answerOlderPage: (page: NotificationPage) => void = () => undefined;
+    const listNotifications = vi
+      .fn()
+      .mockResolvedValueOnce({ items: [makeRow(3), makeRow(2)], nextCursor: 'after-2', appliedLimit: 2, totalEver: 3, degraded: false })
+      .mockReturnValueOnce(new Promise<NotificationPage>((resolve) => { answerOlderPage = resolve; }))
+      .mockResolvedValueOnce({ items: [makeRow(4), makeRow(3)], nextCursor: 'after-3', appliedLimit: 2, totalEver: 4, degraded: false });
+    const source = makeSource(listNotifications);
+    const { result } = renderHook(() => useNotificationCenterSync({ source, unreadOnly: false, view: 'active' }), { wrapper: notificationsQueryWrapper().wrapper });
+    await waitFor(() => expect(result.current.rows).toHaveLength(2));
+    act(() => result.current.onLoadMore());
+    act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.rows.map((row) => row.id)).toEqual([4, 3]));
+
+    await act(async () => answerOlderPage({ items: [makeRow(1)], appliedLimit: 2, totalEver: 4, degraded: false }));
+
+    expect(result.current.rows.map((row) => row.id)).toEqual([4, 3]);
+    expect(result.current.hasNextPage).toBe(true);
+  });
+
+  it('keeps paging after a failed refetch', async () => {
+    const listNotifications = vi
+      .fn()
+      .mockResolvedValueOnce({ items: [makeRow(3)], nextCursor: 'after-3', appliedLimit: 1, totalEver: 3, degraded: false })
+      .mockRejectedValueOnce(new Error('database is locked'))
+      .mockResolvedValueOnce({ items: [makeRow(2)], nextCursor: 'after-2', appliedLimit: 1, totalEver: 3, degraded: false })
+      .mockResolvedValueOnce({ items: [makeRow(1)], appliedLimit: 1, totalEver: 3, degraded: false });
+    const { result } = renderHook(() => useNotificationCenterSync({ source: makeSource(listNotifications), unreadOnly: false, view: 'active' }), { wrapper: notificationsQueryWrapper().wrapper });
+    await waitFor(() => expect(result.current.rows).toHaveLength(1));
+    await act(async () => result.current.refetch());
+
+    for (const loaded of [2, 3]) {
+      act(() => result.current.onLoadMore());
+      await waitFor(() => expect(result.current.rows).toHaveLength(loaded));
+    }
+
+    expect(result.current.rows.map((row) => row.id)).toEqual([3, 2, 1]);
   });
 
   it('drops every id the archived event names, and leaves the list alone when it names none of them', async () => {

@@ -108,7 +108,8 @@ state. Keys: `library.root`, `system.auto_start` (anything but `"false"` is enab
   - LibraryRootPanel (module `settings`): the field label over a labelled skeleton of the field and
     buttons, the "Library root unavailable" Alert, or the field (an unset root is an empty field).
     The preview and the save run through `useBridgeMutation`; a rejection shows its message in the
-    panel Alert and a danger toast.
+    panel Alert and a danger toast. The save writes the path that was previewed, and a path typed
+    while either call runs stays in the field as an unsaved edit.
   - AutoStartPanel (module `settings`): a labelled skeleton of the switch, the "Windows auto-start
     unavailable" Alert, or the switch. A save runs through `useBridgeMutation`, toasts, and re-reads
     the preference; a rejection shows its message.

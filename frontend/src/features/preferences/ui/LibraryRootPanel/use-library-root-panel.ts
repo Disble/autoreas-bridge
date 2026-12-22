@@ -22,7 +22,8 @@ import { useLibraryRootChange } from './use-library-root-change';
  * `useBridgeMutation`. Saving first previews the change through
  * useLibraryRootChange, which waits for confirmation when active animes would
  * follow the new root. The field is "dirty" while an edit differs from the
- * stored root; a successful save re-reads the stored root and drops the edit.
+ * stored root; a successful save re-reads the stored root and drops the edit it
+ * saved, keeping a path typed meanwhile.
  * Browse opens the shell's folder picker: a cancelled dialog (`''`) changes
  * nothing, and a failed one keeps the root and shows an error toast carrying
  * the bridge's reason.
@@ -50,9 +51,9 @@ export function useLibraryRootPanel(props: Readonly<LibraryRootPanelProps> = {})
     onMutate: () => {
       setErrorMessage('');
     },
-    onSuccess: async () => {
+    onSuccess: async (_saved, path) => {
       await refetch();
-      setDraft(null);
+      setDraft((current) => (current === path ? null : current));
       toast.success(LIBRARY_ROOT_SAVED_MESSAGE);
     },
     onError: (error) => {
@@ -88,9 +89,7 @@ export function useLibraryRootPanel(props: Readonly<LibraryRootPanelProps> = {})
   }, []);
 
   const { mutate } = save;
-  const persist = useCallback(() => mutate(root), [mutate, root]);
-
-  const { isPreviewing, ...change } = useLibraryRootChange({ source, root, persist, fail });
+  const { isPreviewing, ...change } = useLibraryRootChange({ source, root, persist: mutate, fail });
 
   // 7. Effects
 

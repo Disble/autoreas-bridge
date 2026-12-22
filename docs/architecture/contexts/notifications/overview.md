@@ -98,7 +98,9 @@ For the readiness, failure codes and query runtime it relies on, read
   (`frontend/src/shared/query/query-keys/query-keys.constants.ts`): the list's first page
   (`'list'` + filters), one record (`'detail'` + id), the unread count. The events above invalidate
   them. Older pages are read through the cursor and kept beside the first page
-  (`use-notification-center-page.ts`).
+  (`use-notification-center-page.ts`). An older page is appended to the rows shown when it answers, so
+  a record archived or marked read meanwhile stays that way; it is dropped when the filters or the
+  cursor the list ends at changed since the request.
 - Commands: mark read/unread, archive, restore and actions run through `useBridgeMutation`; the
   panel re-reads the list and the unread count after each one.
 - Push port and adapter: `NotificationPushSource`

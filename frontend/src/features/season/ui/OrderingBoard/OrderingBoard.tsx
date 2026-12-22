@@ -46,6 +46,7 @@ export function OrderingBoard({ onNavigate }: Readonly<OrderingBoardProps>) {
     scheduledCount,
     hasInvalidWeekdayPlacements,
     readOnly,
+    isEditingLocked,
     isPastSeason,
     isHistoricalLoading,
     historicalRecorded,
@@ -76,7 +77,7 @@ export function OrderingBoard({ onNavigate }: Readonly<OrderingBoardProps>) {
     />
   );
   const containerActions = {
-    readOnly,
+    readOnly: isEditingLocked,
     meta,
     counts,
     onDuplicate: duplicate,
@@ -164,12 +165,12 @@ export function OrderingBoard({ onNavigate }: Readonly<OrderingBoardProps>) {
         {!isPastSeason && (
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-muted">{changeCount} changes</span>
-            <Button isDisabled={readOnly || changeCount === 0} variant="tertiary" onPress={onReset}>
+            <Button isDisabled={isEditingLocked || changeCount === 0} variant="tertiary" onPress={onReset}>
               Reset draft
             </Button>
             <Button
               className="ml-auto"
-              isDisabled={readOnly || changeCount === 0 || hasInvalidWeekdayPlacements}
+              isDisabled={isEditingLocked || changeCount === 0 || hasInvalidWeekdayPlacements}
               variant="primary"
               onPress={() => void onApply()}
             >
