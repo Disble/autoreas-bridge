@@ -44,13 +44,13 @@ skill). When this file and the canvas disagree, ask before picking one.
     `Manual · no file yet`.
   - **Edit:** an icon-only pencil that opens the edit modal for that episode.
 - **Re-analyze folder:** a button with a refresh icon in the card header. Its label and any disabled
-  reason ("Folder not found", "Set a folder first", "Analyzing…") are a **tooltip** and live in the
+  reason ("Folder not found", "Set a folder first", "Analyzing…", "Saving…") are a **tooltip** and live in the
   `aria-label`. A disabled button gets no hover, so the HeroUI `Tooltip` wraps a container around the
   button, not the button itself.
 - **Add episode:** a text button in the **last row of the table**. It is deliberately not in the
   header next to Re-analyze, because two adjacent icon buttons are easy to confuse and one of them
   starts an analysis.
-  - It stays enabled without a folder or a total, and is disabled only while an analysis runs.
+  - It stays enabled without a folder or a total, and is disabled only while an analysis or a save runs.
   - A progressively rendered table shows the row only at the end of the list. That is fine for
     seasonal anime (12–25 episodes). Pin it to the table foot if very long series ever matter.
 - **Which rows exist:** the union of the stored durations, the episode files found in the folder,

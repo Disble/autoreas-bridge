@@ -13,7 +13,7 @@ import type { AnimeEditorSettledRecordRead } from './anime-editor-workspace.type
  * @param editorSource The anime module's record read.
  * @param selectedAnimeId The selected anime; no read runs without one.
  * @param onSettled Replaces the draft from one settled read.
- * @returns Whether the record is reading, and the call that reads it again.
+ * @returns Whether the record is reading, and the call that reads one anime again while it is selected.
  */
 export function useAnimeEditorRecordRead(
   editorSource: Pick<AnimeEditorSource, 'getAnimeEditorRecord'>,
@@ -23,6 +23,8 @@ export function useAnimeEditorRecordRead(
   // 1. Refs
   // The settled read last handed over; the same read never replaces the draft twice.
   const appliedRead = useRef<string | undefined>(undefined);
+  // The selection a late `loadRecord` compares itself with.
+  const selectedAnimeIdRef = useRef(selectedAnimeId);
 
   // 4. Queries/Mutations
   const recordQuery = useBridgeQuery({
@@ -38,12 +40,16 @@ export function useAnimeEditorRecordRead(
   const refetchRecord = recordQuery.refetch;
 
   // 6. Callbacks
-  /** Reads the selected record again; its answer replaces the draft once it settles. */
-  const loadRecord = useCallback(async () => {
+  /** Reads the record again while its anime is still selected; its answer replaces the draft once it settles. */
+  const loadRecord = useCallback(async (animeId: string) => {
+    if (selectedAnimeIdRef.current !== animeId) return;
     await refetchRecord();
   }, [refetchRecord]);
 
   // 7. Effects
+  useEffect(() => {
+    selectedAnimeIdRef.current = selectedAnimeId;
+  }, [selectedAnimeId]);
   useEffect(() => {
     if (settledRead === undefined || appliedRead.current === settledRead.stamp) return;
     appliedRead.current = settledRead.stamp;

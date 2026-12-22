@@ -8,7 +8,8 @@ import type { PendingLibraryRootChange, UseLibraryRootChangeOptions } from './li
  * holds it for confirmation when active animes would follow the new root (ADR
  * 027 D4). A save that moves nothing persists straight away; a confirmed change
  * persists, a cancelled one leaves the root unsaved; a preview that cannot be
- * computed fails with its message.
+ * computed fails with its message. What persists is always the previewed path,
+ * whatever the field holds by then.
  */
 export function useLibraryRootChange({ source, root, persist, fail }: Readonly<UseLibraryRootChangeOptions>) {
   // 2. State
@@ -20,7 +21,7 @@ export function useLibraryRootChange({ source, root, persist, fail }: Readonly<U
     onSuccess: (served, path) => {
       const outcome = libraryRootPreviewOutcome(served, path);
       if (outcome.kind === 'save') {
-        persist();
+        persist(path);
         return;
       }
       setPendingChange(outcome.pending);
@@ -38,9 +39,12 @@ export function useLibraryRootChange({ source, root, persist, fail }: Readonly<U
   const onSave = useCallback(() => mutate(root), [mutate, root]);
 
   const onConfirmChange = useCallback(() => {
+    if (pendingChange === null) {
+      return;
+    }
     setPendingChange(null);
-    persist();
-  }, [persist]);
+    persist(pendingChange.newRoot);
+  }, [pendingChange, persist]);
 
   const onCancelChange = useCallback(() => {
     setPendingChange(null);

@@ -164,6 +164,34 @@ describe('useLibraryRootPanel', () => {
     expect(toastMock.success).toHaveBeenCalledWith(LIBRARY_ROOT_SAVED_MESSAGE);
   });
 
+  it.each([
+    ['the preview', 'previewLibraryRootChange', NO_MOVES],
+    ['the save', 'setLibraryRoot', undefined],
+  ] as const)('writes the previewed root and keeps the one typed while %s runs', async (_step, binding, value) => {
+    let answer: () => void = () => undefined;
+    let stored = 'D:/Anime';
+    const setLibraryRoot = vi.fn((path: string) => { stored = path; return Promise.resolve(); });
+    const source = createSource({ getLibraryRoot: vi.fn(() => Promise.resolve(stored)), setLibraryRoot });
+    vi.mocked(source[binding]).mockImplementationOnce((path: string) => new Promise<never>((resolve) => {
+      answer = () => {
+        if (binding === 'setLibraryRoot') stored = path;
+        resolve(value as never);
+      };
+    }));
+    const { result } = await renderLoaded(source);
+    act(() => result.current.onRootChange('E:/previewed'));
+    act(() => result.current.onSave());
+    await waitFor(() => expect(source[binding]).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.onRootChange('F:/typed'));
+    act(() => answer());
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(LIBRARY_ROOT_SAVED_MESSAGE));
+    expect(setLibraryRoot.mock.calls).toEqual([['E:/previewed']]);
+    expect(result.current.root).toBe('F:/typed');
+    expect(result.current.isDirty).toBe(true);
+  });
+
   it('asks for confirmation before moving active animes, and saves only on confirm', async () => {
     const source = createSource({ previewLibraryRootChange: vi.fn().mockResolvedValue(ONE_MOVE) });
     const { result } = await renderLoaded(source);

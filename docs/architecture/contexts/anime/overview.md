@@ -325,7 +325,8 @@ flowchart LR
   card shows loading while a newer request settles. A `starting` module shows the skeleton, a
   `failed` module or a rejected read shows the surface Alert, and another anime's previous section
   counts as loading. Re-analysis, cancel and save run as `useBridgeMutation`s with the card's own
-  review, Alert and copy. Re-analysis progress stays a per-run `Events.On` listener (through `onWailsEvent`)
+  review, Alert and copy. Re-analysis cannot start while a save runs, because the save clears the draft
+  a confirmed review adds to. Re-analysis progress stays a per-run `Events.On` listener (through `onWailsEvent`)
   (`onEpisodeReanalysisProgress`), not an invalidation.
 
 ## Frontend: Catalog, History and Detail
@@ -439,6 +440,9 @@ attaches. They are built once as `BRIDGE_ANIME_EDITOR_SOURCE` (its catalog is
   read clears the record and shows its message. Save, deactivate, the schedule apply, the create
   and the desktop actions are `useBridgeMutation`s inside the existing callbacks; the save's
   sequencing, timeout race, toasts and post-save record read are unchanged.
+- Late answers (`anime-editor-record.helpers.ts`): a save, deactivate, restore or repeat that answers
+  after another anime opened still toasts its result and leaves the open form alone. Fields edited
+  while the call ran are kept; every other field takes the new record's value.
 - What the Editor and create screen show in each module state:
 
 | `anime` state | Editor rail | Editor form | Week strip | Create screen |
@@ -461,6 +465,8 @@ attaches. They are built once as `BRIDGE_ANIME_EDITOR_SOURCE` (its catalog is
   rejection carries none).
 - MyAnimeList lookup: both screens hand their lookup modal `BRIDGE_METADATA_LOOKUP_SOURCE`, the shell
   metadata client's adapter, whose failed lookup is an `error` outcome with the binding's message.
+  Only the latest query's answer is shown: a query that is too short, or served from the lookup's
+  cache, also drops the answer still in flight.
 - Covers: the Editor's rail and header thumbnails (`useAnimeEditorCovers`) call
   `BRIDGE_ANIME_SOURCE.getAnimeCover` (port `AnimeEditorCoverSource`, `Pick<AnimeSource,
   'getAnimeCover'>`) for the rows the progressive window shows; the rail only renders rows after the

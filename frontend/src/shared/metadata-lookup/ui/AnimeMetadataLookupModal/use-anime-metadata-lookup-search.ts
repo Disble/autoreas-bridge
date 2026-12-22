@@ -96,6 +96,9 @@ export function useAnimeMetadataLookupSearch(
   // 6. Callbacks (useCallback calling pure helpers)
   const runSearch = useCallback(
     async (raw: string) => {
+      // Every run takes a number, even one answered without a request, so an
+      // answer still in flight for an earlier query is dropped.
+      const seq = ++requestSeqRef.current;
       const normalizedQuery = normalizeLookupQuery(raw);
       if (!meetsMinimumQueryLength(normalizedQuery)) {
         setSnapshot(IDLE_SNAPSHOT);
@@ -106,11 +109,10 @@ export function useAnimeMetadataLookupSearch(
         setSnapshot(resolvedSnapshot(cached));
         return;
       }
-      const seq = ++requestSeqRef.current;
       setSnapshot(loadingSnapshot());
       const result = await source.SearchMyAnimeList(normalizedQuery);
       if (seq !== requestSeqRef.current) {
-        // A newer request already landed -- this response is stale, drop it.
+        // A newer query already ran -- this response is stale, drop it.
         return;
       }
       if (result.outcome === 'error') {

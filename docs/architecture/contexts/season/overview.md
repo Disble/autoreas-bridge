@@ -89,7 +89,9 @@ For module readiness, failure codes and the `shared/query` layer, read
   (`fetchOrderingBoard`, `fetchSeasonOrderingSnapshot`), so a module that is starting or failed, or a
   failed read, is a loading or failure state, never an empty board or an unrecorded season.
   `saveOrderingDraft`, `applySchedule` and `reopenOrdering` run through `useBridgeMutation`, and each
-  command then re-reads the live board; the 600 ms draft autosave is unchanged. A rejected apply
+  command then re-reads the live board; the 600 ms draft autosave is unchanged. While an apply or a
+  reset runs, the cards, Reset draft and Apply schedule are locked (`isEditingLocked`), because that
+  re-read replaces the board. A rejected apply
   shows its message on the season banner (fallback `Failed to apply the schedule`) and the board
   still reloads, since the anime written before the failure stay written; a successful apply clears
   the banner.
