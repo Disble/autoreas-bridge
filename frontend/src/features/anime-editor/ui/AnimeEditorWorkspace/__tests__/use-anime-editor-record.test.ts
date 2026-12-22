@@ -422,6 +422,22 @@ describe('editor record late answers', () => {
       await act(async () => { await result.current.loadRecord('anime-1'); });
       await waitFor(() => expect(result.current.draft.progress).toBe('5'));
     });
+
+    it('takes the new record, plus what was typed since, when its anime was reopened before it answered', async () => {
+      const { result, rerender, getAnimeEditorRecord, answer } = await press(binding, run);
+      rerender({ selectedAnimeId: 'anime-2' });
+      await waitFor(() => expect(result.current.selectedRecord?.animeId).toBe('anime-2'));
+      rerender({ selectedAnimeId: 'anime-1' });
+      await waitFor(() => expect(result.current.selectedRecord?.animeId).toBe('anime-1'));
+      expect(result.current.draft.name).toBe('Bleach');
+      act(() => result.current.onDraftChange('page', 'https://example.test/typed'));
+      getAnimeEditorRecord.mockResolvedValue({ outcome: 'applied', message: 'ok', record: stored });
+
+      act(() => answer({ outcome: 'applied', status: 'ok', message: 'ok', record: stored }));
+
+      await waitFor(() => expect(result.current.selectedRecord?.modifiedAt).toBe(200));
+      expect(result.current.draft).toMatchObject({ name: 'Bleach TYBW', page: 'https://example.test/typed', progress: '0' });
+    });
   });
 
   it('does not carry typing into the next anime when it opens while a restored one reloads', async () => {

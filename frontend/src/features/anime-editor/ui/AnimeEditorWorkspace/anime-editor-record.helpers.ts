@@ -9,12 +9,20 @@ function rebaseAnimeEditorDraft(record: AnimeEditorRecord | undefined, base: Ani
 }
 
 /**
+ * Returns the draft a call's answer compares the form with: the draft it was
+ * pressed on, or the open record's own draft once a read replaced the form.
+ */
+function toAnimeEditorRebaseDraft(state: AnimeEditorRecordState, origin: AnimeEditorCallOrigin): AnimeEditorDraft {
+  return state.settledReads === origin.settledReads ? origin.draft : createAnimeEditorDraft(state.selectedRecord);
+}
+
+/**
  * Applies the record a successful save or deactivate answered with. An answer
  * for an anime that is no longer open changes nothing.
  */
 export function applyAnimeEditorAnswer(state: AnimeEditorRecordState, origin: AnimeEditorCallOrigin, record: AnimeEditorRecord | undefined): AnimeEditorRecordState {
   if (state.selectedRecord?.animeId !== origin.animeId) return state;
-  return { ...state, selectedRecord: record, draft: rebaseAnimeEditorDraft(record, origin.draft, state.draft), retainsAttemptedDraft: false };
+  return { ...state, selectedRecord: record, draft: rebaseAnimeEditorDraft(record, toAnimeEditorRebaseDraft(state, origin), state.draft), retainsAttemptedDraft: false };
 }
 
 /** Keeps the attempted draft after a refused or failed call, unless another anime is open by then. */
@@ -25,7 +33,7 @@ export function retainAnimeEditorAttempt(state: AnimeEditorRecordState, animeId:
 
 /** Marks the draft the coming reload rebases on, unless another anime is open by then. */
 export function markAnimeEditorReload(state: AnimeEditorRecordState, origin: AnimeEditorCallOrigin): AnimeEditorRecordState {
-  return state.selectedRecord?.animeId === origin.animeId ? { ...state, draftAtCall: origin.draft } : state;
+  return state.selectedRecord?.animeId === origin.animeId ? { ...state, draftAtCall: toAnimeEditorRebaseDraft(state, origin) } : state;
 }
 
 /** Replaces the record and its draft from one settled read, keeping the edits made since a restore or repeat of that anime. */
@@ -36,6 +44,7 @@ export function applyAnimeEditorSettledRead(state: AnimeEditorRecordState, read:
     selectedRecord: read.selectedRecord,
     draft: rebaseAnimeEditorDraft(read.selectedRecord, (isReload ? state.draftAtCall : undefined) ?? state.draft, state.draft),
     draftAtCall: undefined,
+    settledReads: state.settledReads + 1,
     retainsAttemptedDraft: false,
     recordLoadError: read.recordLoadError,
   };

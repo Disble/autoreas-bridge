@@ -442,7 +442,8 @@ attaches. They are built once as `BRIDGE_ANIME_EDITOR_SOURCE` (its catalog is
   sequencing, timeout race, toasts and post-save record read are unchanged.
 - Late answers (`anime-editor-record.helpers.ts`): a save, deactivate, restore or repeat that answers
   after another anime opened still toasts its result and leaves the open form alone. Fields edited
-  while the call ran are kept; every other field takes the new record's value.
+  while the call ran are kept; every other field takes the new record's value. When a read replaced
+  the form meanwhile (its anime was reopened), only the fields edited since that read are kept.
 - What the Editor and create screen show in each module state:
 
 | `anime` state | Editor rail | Editor form | Week strip | Create screen |

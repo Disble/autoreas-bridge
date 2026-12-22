@@ -22,6 +22,7 @@ export function useAnimeEditorRecord(options: Readonly<UseAnimeEditorRecordOptio
     isLoadingRecord: false,
     isSaving: false,
     retainsAttemptedDraft: false,
+    settledReads: 0,
   });
 
   // 3. Context/3rd Party Hooks
@@ -78,7 +79,7 @@ export function useAnimeEditorRecord(options: Readonly<UseAnimeEditorRecordOptio
       setState((current) => ({ ...current, retainsAttemptedDraft: true }));
       return { outcome: 'error', message: validation };
     }
-    const origin = { animeId: state.selectedRecord.animeId, draft: state.draft };
+    const origin = { animeId: state.selectedRecord.animeId, draft: state.draft, settledReads: state.settledReads };
     setState((current) => ({ ...current, isSaving: true }));
     try {
       const result = await raceAnimeEditorCall(saveAnimeEditor(createAnimeEditorSaveCommand(state.selectedRecord, state.draft)));
@@ -99,7 +100,7 @@ export function useAnimeEditorRecord(options: Readonly<UseAnimeEditorRecordOptio
     } finally {
       setState((current) => ({ ...current, isSaving: false }));
     }
-  }, [editorSource, saveAnimeEditor, state.draft, state.selectedRecord]);
+  }, [editorSource, saveAnimeEditor, state.draft, state.selectedRecord, state.settledReads]);
   const lifecycle = useAnimeEditorLifecycleActions({ source, editorSource }, state, setState, loadRecord);
 
   return {

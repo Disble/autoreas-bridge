@@ -31,7 +31,7 @@ import type { AnimeEditorRecordState, UseAnimeEditorRecordOptions } from './anim
  */
 export function useAnimeEditorLifecycleActions(
   sources: Pick<UseAnimeEditorRecordOptions, 'source' | 'editorSource'>,
-  { selectedRecord, draft }: Pick<AnimeEditorRecordState, 'selectedRecord' | 'draft'>,
+  { selectedRecord, draft, settledReads }: Pick<AnimeEditorRecordState, 'selectedRecord' | 'draft' | 'settledReads'>,
   setState: Dispatch<SetStateAction<AnimeEditorRecordState>>,
   loadRecord: (animeId: string) => Promise<void>,
 ) {
@@ -60,7 +60,7 @@ export function useAnimeEditorLifecycleActions(
     try {
       const result = await raceAnimeEditorCall(deactivateAnime(selectedRecord));
       setState((current) => isIntentionalEditorOutcome(result)
-        ? applyAnimeEditorAnswer(current, { animeId, draft }, result.record ?? selectedRecord)
+        ? applyAnimeEditorAnswer(current, { animeId, draft, settledReads }, result.record ?? selectedRecord)
         : retainAnimeEditorAttempt(current, animeId, result.record));
       toast[toAnimeEditorToastKind(result.outcome)](resolveAnimeEditorFeedbackMessage(result, 'Deactivate anime was not applied.'));
       return result;
@@ -72,7 +72,7 @@ export function useAnimeEditorLifecycleActions(
     } finally {
       setState((current) => ({ ...current, isSaving: false }));
     }
-  }, [deactivateAnime, draft, selectedRecord, setState]);
+  }, [deactivateAnime, draft, selectedRecord, setState, settledReads]);
 
   const onRestore = useCallback(async () => {
     if (selectedRecord === undefined) return undefined;
@@ -83,7 +83,7 @@ export function useAnimeEditorLifecycleActions(
       if (result.status === 'ok') {
         // Authority changed (active flips true); reload the record so the form
         // and the Deactivate/Restore button reflect the restored lifecycle.
-        setState((current) => markAnimeEditorReload(current, { animeId, draft }));
+        setState((current) => markAnimeEditorReload(current, { animeId, draft, settledReads }));
         await loadRecord(animeId);
         toast.success(resolveAnimeEditorFeedbackMessage(result, 'Anime restored.'));
       } else {
@@ -97,7 +97,7 @@ export function useAnimeEditorLifecycleActions(
     } finally {
       setState((current) => ({ ...current, isSaving: false }));
     }
-  }, [restoreAnime, draft, selectedRecord, loadRecord, setState]);
+  }, [restoreAnime, draft, selectedRecord, loadRecord, setState, settledReads]);
 
   const onRepeat = useCallback(async () => {
     if (selectedRecord === undefined) return undefined;
@@ -109,7 +109,7 @@ export function useAnimeEditorLifecycleActions(
         // Authority changed (progress resets to 0, status/active flip, a new
         // cycle starts); reload the record so the form and the Repeat/Restore
         // buttons reflect the reset lifecycle instead of stale watched state.
-        setState((current) => markAnimeEditorReload(current, { animeId, draft }));
+        setState((current) => markAnimeEditorReload(current, { animeId, draft, settledReads }));
         await loadRecord(animeId);
         toast.success(resolveAnimeEditorFeedbackMessage(result, 'Anime repeated.'));
       } else {
@@ -123,7 +123,7 @@ export function useAnimeEditorLifecycleActions(
     } finally {
       setState((current) => ({ ...current, isSaving: false }));
     }
-  }, [repeatAnime, draft, selectedRecord, loadRecord, setState]);
+  }, [repeatAnime, draft, selectedRecord, loadRecord, setState, settledReads]);
 
   // 8. Return
   return { onDeactivate, onRestore, onRepeat };
