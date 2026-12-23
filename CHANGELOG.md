@@ -14,6 +14,8 @@ called out explicitly under its release.
 
 ## [Unreleased]
 
+## [2.12.2] — 2026-12-23
+
 No wire changes: REST and WS contracts are unchanged from 2.12.1.
 
 ### Fixed
