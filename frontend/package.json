@@ -48,17 +48,18 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "9.6.1",
-    "@stryker-mutator/vitest-runner": "9.6.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@tailwindcss/vite": "4.3.5",
-    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/qrcode": "^1.5.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@typescript-eslint/parser": "^8.77.0",
     "@vitejs/plugin-react": "6.4.0",
-    "@vitest/coverage-v8": "4.1.12",
+    "@vitest/coverage-v8": "5.1.2",
     "dharness-eslint-plugin": "^0.4.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react-doctor": "^0.9.23",
@@ -66,6 +67,6 @@
     "jsdom": "29.1.1",
     "typescript": "6.0.3",
     "vite": "8.4.5",
-    "vitest": "4.1.12"
+    "vitest": "5.1.2"
   }
 }
