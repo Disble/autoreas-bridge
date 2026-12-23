@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createBridgeError } from '../../../../../shared/query/bridge-error/bridge-error.helpers';
 import { BRIDGE_INVALIDATIONS } from '../../../../../shared/query/bridge-runtime/bridge-runtime.constants';
 import { connectInvalidationBridge } from '../../../../../shared/query/invalidation-bridge/invalidation-bridge.helpers';
@@ -156,10 +156,6 @@ describe('useEpisodeSchedulePanel', () => {
   });
 
   describe('copy feedback toasts', () => {
-    beforeEach(() => {
-      toastMock.success.mockClear();
-    });
-
     it('names an empty day and confirms only copy actions with a toast', async () => {
       const source = createSource();
       const { result } = renderPanelHook({ initialDay: 'Viernes', source });

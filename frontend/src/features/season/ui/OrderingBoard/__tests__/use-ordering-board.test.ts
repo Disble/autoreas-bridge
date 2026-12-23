@@ -11,7 +11,6 @@ describe('useOrderingBoard', () => {
   afterEach(() => {
     resetSeasonStore();
     vi.useRealTimers();
-    vi.clearAllMocks();
   });
 
   it('loads the board into rail + weekday columns on mount', async () => {
@@ -492,7 +491,6 @@ describe('useOrderingBoard reopen', () => {
   afterEach(() => {
     resetSeasonStore();
     vi.useRealTimers();
-    vi.clearAllMocks();
   });
 
   it('never autosaves after reopen when an edit landed during the apply reload', async () => {

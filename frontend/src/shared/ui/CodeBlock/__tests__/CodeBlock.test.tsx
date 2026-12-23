@@ -1,12 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { CodeBlock } from '../CodeBlock';
 
 describe('CodeBlock', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('renders a Pretty/Raw switch with Pretty selected for a JSON object, and the verbatim text on Raw', () => {
     render(<CodeBlock label="Body" raw='{"status":"accepted","code":"ok"}' state="captured" />);
 

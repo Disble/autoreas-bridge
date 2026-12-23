@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createBridgeError } from '../../../../../shared/query/bridge-error/bridge-error.helpers';
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
 import { status } from '../../../../../shared/query/test-support/readiness-source.test-support';
@@ -55,10 +55,6 @@ const emptyBoardResult = {
 };
 
 describe('useAnimeCreate', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('starts with one empty row, loads the shared board, previews covers through the anime module port, adds and removes rows never dropping below one row, patches a row field, and picks a folder through the shell picker port', async () => {
     vi.mocked(editorSource.getAnimeEditorScheduleBoard).mockResolvedValue(emptyBoardResult as never);
     vi.mocked(pickerSource.pickFolder).mockResolvedValue('D:/Anime/Frieren');
@@ -145,10 +141,6 @@ describe('useAnimeCreate', () => {
 });
 
 describe('useAnimeCreate name conflicts', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('leaves a distinct name free to reach the schedule step, and flags a name the catalogue already holds, blocking it', async () => {
     vi.mocked(editorSource.getAnimeEditorScheduleBoard).mockResolvedValue(emptyBoardResult as never);
     vi.mocked(editorSource.getAnimes).mockResolvedValue([{ id: 'existing', name: 'Comic Girls' }] as never);

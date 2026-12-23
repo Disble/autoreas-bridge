@@ -1,11 +1,9 @@
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createDownloadsWrapper } from '../../../shared/hooks/use-missed-schedule-notice/__tests__/downloads.test-support';
 import { DownloadsRoute } from '../DownloadsRoute';
-
-afterEach(cleanup);
 
 /**
  * Mounts the route with its REAL panels. `DownloadsRoute.test.tsx` mocks all six,

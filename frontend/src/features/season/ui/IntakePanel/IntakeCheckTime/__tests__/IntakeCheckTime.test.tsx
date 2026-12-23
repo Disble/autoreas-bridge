@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ModuleReadiness } from '../../../../../../shared/contracts/readiness.types';
 import { createBridgeError } from '../../../../../../shared/query/bridge-error/bridge-error.helpers';
@@ -41,10 +41,6 @@ async function renderControl() {
 }
 
 describe('IntakeCheckTime', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('shows a labelled skeleton of the control, and no trigger, while the settings module starts', async () => {
     const port = fakePort();
     renderWith(port, { state: 'starting' });

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { waitFor } from './wait-for.test-support';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AnimeEditorSource } from '../../../../../shared/contracts/anime-editor-source.types';
 import type { AnimeEditorRecord } from '../../../../../shared/contracts/anime.types';
 import type { EpisodeCommandsSource } from '../../../../../shared/contracts/episodes.types';
@@ -29,10 +29,6 @@ vi.mock('../../../../../shared/query/bridge-runtime/bridge-runtime.constants', a
     return episodesPort.current;
   },
 }));
-
-beforeEach(() => {
-  Object.values(toastMock).forEach((mock) => mock.mockClear());
-});
 
 /** One fake serving the shell pickers, the anime module's Editor port and the episodes module's restore and repeat. */
 type FakeEditorSources = PickerSource & AnimeEditorSource & Pick<EpisodeCommandsSource, 'restoreAnime' | 'repeatAnime'>;

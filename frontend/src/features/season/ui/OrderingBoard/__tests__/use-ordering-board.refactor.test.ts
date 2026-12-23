@@ -47,7 +47,6 @@ describe('useOrderingBoard sub-hook behavior', () => {
     resetSeasonStore();
     vi.useRealTimers();
     vi.restoreAllMocks();
-    vi.clearAllMocks();
   });
 
   it.each([
@@ -279,7 +278,6 @@ function renderBindings(source: ReturnType<typeof createSeasonDataSource>) {
 describe('useOrderingBoardStoreBindings', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('loads the open season rows once and keeps the same empty list until they arrive', async () => {

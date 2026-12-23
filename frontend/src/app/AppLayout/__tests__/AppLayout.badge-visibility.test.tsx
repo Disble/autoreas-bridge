@@ -1,15 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { createModulesTestWrapper } from '../../../shared/query/test-support/bridge-modules.test-support';
 import { AppLayout } from '../AppLayout';
 import { BRIDGE_READINESS_GATE } from '../../../shared/query/bridge-runtime/bridge-runtime.constants';
 import { installWailsHost, resetWailsHost } from '../../../test/wails-host.test-support';
-
-// Without this the first test's tree stays mounted into the second, which
-// then sees two rails and two badges. This file is not configured for
-// auto-cleanup; every other suite in the repo calls it explicitly.
-afterEach(cleanup);
 
 // KeyboardDispatcherListener loads the persisted keymap on mount (design
 // D11), once the settings module is ready. The readiness gate is stubbed

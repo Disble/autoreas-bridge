@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { AnimeDesktopActionsSource } from '../../../../shared/contracts/anime-editor-source.types';
 import { createBridgeError } from '../../../../shared/query/bridge-error/bridge-error.helpers';
@@ -45,10 +45,6 @@ function renderDesktopActions(source: AnimeDesktopActionsSource) {
 }
 
 describe('useSeasonDesktopActions', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
-
   it.each(ACTIONS)('%s runs %s and toasts only a copy that worked', async (callback, action, successToast) => {
     const source = createDesktopSource();
     const { result } = renderDesktopActions(source);

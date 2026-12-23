@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SelectionBoard } from '../SelectionBoard';
 import { groupSelectionRows } from '../selection-board.helpers';
@@ -101,11 +101,6 @@ async function openConfirmDialog(): Promise<HTMLElement> {
 }
 
 describe('SelectionBoard', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('shows the waiting empty state without chips or confirm, and navigates to Evaluation', () => {
     const onNavigate = vi.fn();
     mockHook();

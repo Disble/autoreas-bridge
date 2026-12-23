@@ -74,7 +74,6 @@ function created(id: string, animeId: string, grade: number, skipGrading = false
 describe('useEvaluationPanel', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('loads candidates on mount and counts the ungraded ones', async () => {
@@ -117,7 +116,6 @@ describe('useEvaluationPanel', () => {
 describe('Evaluation panel failed refetch', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('keeps the loaded candidates and reports the failure when the refetch after a skip rejects', async () => {

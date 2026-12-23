@@ -1,14 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import folderIcon from '@iconify-icons/solar/folder-with-files-bold-duotone';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PathPickerField } from '../PathPickerField';
-
-afterEach(() => {
-  cleanup();
-});
 
 describe('PathPickerField', () => {
   it('renders label, value, description and an icon-only trigger, then reports edits and browse presses', async () => {

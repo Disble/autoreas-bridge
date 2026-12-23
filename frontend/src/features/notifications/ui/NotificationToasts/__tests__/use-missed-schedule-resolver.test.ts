@@ -29,7 +29,6 @@ const quietNotice = {
 
 describe('useMissedScheduleResolver', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     noticeMock.mockReturnValue(quietNotice);
   });
 

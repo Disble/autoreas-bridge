@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
 import { BrandMark } from '../BrandMark';
 
@@ -16,8 +16,6 @@ function renderMark(className?: string): SVGSVGElement {
 }
 
 describe('BrandMark', () => {
-  afterEach(cleanup);
-
   it('inherits the text colour, cuts the A counter, keeps the traced aspect ratio, and stays decorative', () => {
     const svg = renderMark();
 

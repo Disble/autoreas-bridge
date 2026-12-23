@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnimeEditorRecord } from '../../../../../shared/contracts/anime.types';
 
 // Drives the real composed workspace (list -> record -> draft -> validation ->
@@ -123,8 +123,6 @@ import { createEmptyEpisodeDurationSource, createEpisodesReadyWrapper } from './
 /** The Episodes section's in-memory source, so no render waits on a Wails binding. */
 const episodeSource = createEmptyEpisodeDurationSource();
 
-afterEach(cleanup);
-
 /** Renders the workspace route for one test. */
 function renderWorkspace() {
   return render(
@@ -222,10 +220,6 @@ describe('AnimeEditorWorkspace Type field (e2e)', () => {
   beforeEach(() => {
     port.current = typeFieldSource;
     getAnimeEditorRecordMock.mockReset();
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
   });
 
   it('treats a concrete tipo=0 as a satisfied Type — no "Type is required" alarm', async () => {

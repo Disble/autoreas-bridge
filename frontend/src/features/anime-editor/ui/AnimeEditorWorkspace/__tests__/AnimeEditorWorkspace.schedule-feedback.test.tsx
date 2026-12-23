@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnimeEditorRecord, AnimeEditorScheduleBoard } from '../../../../../shared/contracts/anime.types';
 import type { AnimeScheduleOrderingTestDriverRef } from '../../../../../shared/ordering/ui/AnimeScheduleOrdering/anime-schedule-ordering.types';
 
@@ -208,10 +208,6 @@ describe('AnimeEditorWorkspace schedule feedback (integration)', () => {
     getAnimeEditorRecordMock.mockReset();
     getAnimeEditorScheduleBoardMock.mockReset();
     applyAnimeEditorScheduleMock.mockReset();
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
   });
 
   it('shows the season section the selected anime sits in on the Schedule card, ranked when it is on the board', async () => {

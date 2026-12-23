@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SeasonCoverThumb } from '../SeasonCoverThumb';
 import { useSeasonCovers } from '../use-season-covers';
@@ -8,8 +8,6 @@ import { useSeasonCovers } from '../use-season-covers';
 const PARTS = ['image', 'loading', 'placeholder'] as const;
 
 describe('SeasonCoverThumb', () => {
-  afterEach(cleanup);
-
   it.each([
     { part: 'image', coverSrc: 'data:image/png;base64,AA', isLoading: false },
     { part: 'loading', coverSrc: undefined, isLoading: true },

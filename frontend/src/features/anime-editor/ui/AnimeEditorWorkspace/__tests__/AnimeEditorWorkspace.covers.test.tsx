@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * A 150-anime catalog backed by mutable stored covers, so the suite can drive
@@ -137,8 +137,6 @@ import { createEmptyEpisodeDurationSource, createEpisodesReadyWrapper } from './
 const episodeSource = createEmptyEpisodeDurationSource();
 
 beforeEach(resetMockSource);
-
-afterEach(cleanup);
 
 /** Mounts the workspace on the editor routes, optionally deep-linked to one anime. */
 function renderWorkspace(entry = '/editor') {

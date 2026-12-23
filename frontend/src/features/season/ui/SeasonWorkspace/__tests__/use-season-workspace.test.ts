@@ -24,7 +24,6 @@ function renderWorkspace(source: SeasonDataSource) {
 describe('useSeasonWorkspace', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('with no open season: suggests a name, switches tabs, reads once and requests no animes', async () => {

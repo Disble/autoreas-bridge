@@ -1,11 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { RunHistoryDetailPane } from '../RunHistoryDetailPane';
-
-/** Removes rendered pane DOM after each scenario. */
-afterEach(() => {
-  cleanup();
-});
 
 describe('RunHistoryDetailPane before a selection', () => {
   it('shows the awaiting-selection prompt and no run detail', () => {

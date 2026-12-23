@@ -1,13 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationAction, NotificationCenterSource, NotificationDetail, NotificationPage } from '../../../../../shared/contracts/notification-center.types';
 import type { NotificationPushSource } from '../../../../../shared/contracts/notification-push.types';
 import { NotificationNavigationListener } from '../../NotificationNavigationListener/NotificationNavigationListener';
 import { NotificationCenterPanel } from '../NotificationCenterPanel';
 import { notificationsQueryWrapper } from './notification-center.test-support';
-
-afterEach(cleanup);
 
 /** The one row the master list returns, whose record carries the whole-notification "Open Downloads" token. */
 const LISTED_PAGE: NotificationPage = {

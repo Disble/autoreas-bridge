@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createDownloadsWrapper } from '../../../shared/hooks/use-missed-schedule-notice/__tests__/downloads.test-support';
 import { DownloadsRoute } from '../DownloadsRoute';
@@ -33,8 +33,6 @@ vi.mock('../../../features/download/ui/JDConfigPanel/JDConfigPanel', () => ({
 vi.mock('../../../features/download/ui/EpisodeRenamePanel/EpisodeRenamePanel', () => ({
   EpisodeRenamePanel: () => <div>episode rename panel</div>,
 }));
-
-afterEach(cleanup);
 
 /** Opens the Downloads route tab with the given accessible name. */
 function selectTab(name: string): void {

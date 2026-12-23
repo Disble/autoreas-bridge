@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { BackupImportPreviewDTO, BackupImportResultDTO } from '../../../../../shared/contracts/backup.types';
 import { loadKeymapOverrides } from '../../../../../shared/keyboard/keymap-load.helpers';
 import { createBridgeQueryTestWrapper } from '../../../../../shared/query/test-support/bridge-query.test-support';
@@ -179,10 +179,6 @@ describe('useBackupImport', () => {
 });
 
 describe('post-import keymap refresh', () => {
-  beforeEach(() => {
-    vi.mocked(loadKeymapOverrides).mockClear();
-  });
-
   // The sole-group positive case ("a successful confirm naming
   // keyboard_keymap calls the loader") is deliberately not repeated here: it
   // is proven end-to-end, through the real loader and the real keyboard

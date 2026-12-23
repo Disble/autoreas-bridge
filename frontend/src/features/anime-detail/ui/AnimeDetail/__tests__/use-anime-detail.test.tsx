@@ -81,7 +81,6 @@ function stubDesktopAction(name: 'copyAnimeFolder' | 'openAnimePage', action: (a
 describe('useAnimeDetail', () => {
   beforeEach(() => {
     vi.spyOn(ReactRouter, 'useNavigate').mockReturnValue(navigateMock);
-    navigateMock.mockClear();
     window.history.replaceState(null, '');
   });
 

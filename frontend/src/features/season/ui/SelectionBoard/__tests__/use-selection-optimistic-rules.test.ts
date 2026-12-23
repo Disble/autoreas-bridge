@@ -49,7 +49,6 @@ async function renderLoadedBoard(source: ReturnType<typeof makeSeasonPort>) {
 describe('Selection board optimistic rules', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it.each(RULES)('shows a new $port at once and keeps it on success without re-reading the season', async (rule) => {

@@ -32,7 +32,6 @@ afterEach(() => {
   cleanup();
   client.clear();
   resetSeasonStore();
-  downloadSeasonAnimes.mockClear();
   vi.restoreAllMocks();
 });
 

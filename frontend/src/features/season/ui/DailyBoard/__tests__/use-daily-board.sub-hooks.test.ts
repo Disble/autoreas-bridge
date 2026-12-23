@@ -22,7 +22,6 @@ function renderWithSeasonClient<T>(hook: () => T) {
 describe('Daily board busy feedback', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it.each([

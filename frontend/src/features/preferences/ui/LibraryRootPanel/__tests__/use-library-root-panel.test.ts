@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ModuleReadiness } from '../../../../../shared/contracts/readiness.types';
 import { createBridgeError } from '../../../../../shared/query/bridge-error/bridge-error.helpers';
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
@@ -81,11 +81,6 @@ async function renderLoaded(source: LibraryRootSource, pickerSource: PickerSourc
 }
 
 describe('useLibraryRootPanel', () => {
-  beforeEach(() => {
-    toastMock.success.mockClear();
-    toastMock.danger.mockClear();
-  });
-
   it('stays loading without reading while the settings module starts, then shows the stored root', async () => {
     const source = createSource();
     const { result, emit } = renderPanel(source, status('settings', 'starting'));
