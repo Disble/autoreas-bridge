@@ -21,6 +21,7 @@ No wire changes: REST and WS contracts are unchanged from 2.12.1.
 - Settings › Library: saving writes the folder that was previewed. Changing the field while the preview ran used to save the new text without previewing it, and a folder typed during the save was lost.
 - Anime Editor: a Save, Deactivate, Restore or Repeat that finishes after you open another anime no longer puts the previous anime back in the form, and what you type while one of them runs is kept.
 - Anime Editor: Re-analyze folder waits for a running Save episodes, which could drop the durations you had just confirmed.
+- Anime Editor: opening another anime while Re-analyze folder or Save episodes runs no longer lets the previous anime's progress, review or save error appear on the one you just opened.
 - Season › Ordering: cards, Reset draft and Apply schedule are locked while a reset or an apply runs; a card moved in that moment used to jump back.
 - Notifications: a record archived or read while older ones load no longer comes back or turns unread.
 - MyAnimeList lookup: results of an earlier search no longer appear under a query that was shortened or searched before.

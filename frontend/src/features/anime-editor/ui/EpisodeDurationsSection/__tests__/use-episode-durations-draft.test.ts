@@ -8,6 +8,7 @@ import { EPISODE_DURATIONS_SAVE_FAILED_MESSAGE } from '../episode-durations-sect
 import { toEpisodeDurationRowViews } from '../episode-durations-section.helpers';
 import { useEpisodeDurationForms } from '../use-episode-duration-forms';
 import { useEpisodeDurationsDraft } from '../use-episode-durations-draft';
+import { renderCardWithLateMessage } from './late-message.test-support';
 
 /** One unsaved hand value for episode 4. */
 const EDITS: readonly EpisodeDurationEdit[] = [{ episode: 4, durationMs: 2_760_000, source: 'manual', clear: false }];
@@ -140,6 +141,20 @@ describe('useEpisodeDurationsDraft', () => {
 
     expect(result.current.edits).toEqual(EDITS);
     expect(result.current.revision).toBe(0);
+  });
+
+  it('drops a save failure of the anime left behind when it lands as the next one shows', async () => {
+    let settle: (result: EpisodeDurationSaveResult) => void = () => undefined;
+    const source = createSource(vi.fn(() => new Promise<EpisodeDurationSaveResult>((resolve) => { settle = resolve; })));
+    const { result, openOtherAnime } = renderCardWithLateMessage((animeId) => useEpisodeDurationsDraft({ animeId, source }));
+    act(() => result.current.onEditsChange(EDITS));
+    act(() => { void result.current.onSave(); });
+    await waitFor(() => expect(source.saveEpisodeDurations).toHaveBeenCalledTimes(1));
+
+    await openOtherAnime(() => settle({ outcome: 'error', message: 'Database is locked', changed: 0 }));
+
+    expect(result.current.saveError).toBeUndefined();
+    expect(result.current.isSaving).toBe(false);
   });
 });
 
