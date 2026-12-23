@@ -326,7 +326,9 @@ flowchart LR
   `failed` module or a rejected read shows the surface Alert, and another anime's previous section
   counts as loading. Re-analysis, cancel and save run as `useBridgeMutation`s with the card's own
   review, Alert and copy. Re-analysis cannot start while a save runs, because the save clears the draft
-  a confirmed review adds to. Re-analysis progress stays a per-run `Events.On` listener (through `onWailsEvent`)
+  a confirmed review adds to. A run or save of the anime left behind is dropped in a layout effect
+  cleanup, inside the commit that shows the next anime: React yields to host messages between that
+  commit and the passive effects. Re-analysis progress stays a per-run `Events.On` listener (through `onWailsEvent`)
   (`onEpisodeReanalysisProgress`), not an invalidation.
 
 ## Frontend: Catalog, History and Detail

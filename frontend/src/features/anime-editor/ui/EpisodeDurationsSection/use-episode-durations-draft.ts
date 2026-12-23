@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { EpisodeDurationSaveResult } from '../../../../shared/contracts/episode-durations.types';
 import type { EpisodeDurationEdit } from '../../../../shared/contracts/anime.types';
 import { useBridgeMutation } from '../../../../shared/query/use-bridge-mutation/use-bridge-mutation';
@@ -60,7 +60,9 @@ export function useEpisodeDurationsDraft(options: Readonly<UseEpisodeDurationsDr
   }, [animeId, draft.edits, save]);
 
   // 7. Effects
-  useEffect(() => () => {
+  // A layout effect cleans up in the commit that shows the next anime, so every later message of
+  // the anime left behind finds its save dropped.
+  useLayoutEffect(() => () => {
     latestSave.current = undefined;
   }, [animeId]);
 

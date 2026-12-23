@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { EpisodeDurationRequest } from '../../../../shared/contracts/episode-durations.types';
 import { useBridgeMutation } from '../../../../shared/query/use-bridge-mutation/use-bridge-mutation';
 import { EPISODE_ANALYSIS_IDLE, EPISODE_REANALYSIS_FAILED_REVIEW } from './episode-durations-section.constants';
@@ -89,7 +89,9 @@ export function useEpisodeReanalysis(options: Readonly<UseEpisodeReanalysisOptio
   }, [edits, onEditsChange, openReview]);
 
   // 7. Effects
-  useEffect(() => () => {
+  // A layout effect cleans up in the commit that shows the next anime, so every later message of
+  // the anime left behind finds its run dropped.
+  useLayoutEffect(() => () => {
     latestRun.current = undefined;
     if (isRunningRef.current) {
       isRunningRef.current = false;
