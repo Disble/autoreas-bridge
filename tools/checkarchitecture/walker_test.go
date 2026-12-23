@@ -45,7 +45,6 @@ func TestRunWithArchitectureFSRejectsViolationInsideDirectorySymlink(t *testing.
 // .worktrees/ (another checkout, gitignored) is not scanned as this repository's code,
 // while a violation beside it still fails.
 func TestRunWithArchitectureFSSkipsNestedWorktrees(t *testing.T) {
-	violation := []byte("package copied\nconst query = \"INSERT INTO activity_log DEFAULT VALUES\"\n")
 	for _, test := range []struct {
 		name    string
 		dir     string
@@ -55,20 +54,55 @@ func TestRunWithArchitectureFSSkipsNestedWorktrees(t *testing.T) {
 		{"ordinary directory", "internal", true},
 	} {
 		root := filepath.Clean(".")
-		dir := filepath.Join(root, test.dir)
-		fake := fakeArchitectureFS{
-			directories: map[string][]fs.DirEntry{
-				root: {fakeDirEntry{name: test.dir, mode: fs.ModeDir}},
-				dir:  {fakeDirEntry{name: "leak.go"}},
-			},
-			files: map[string][]byte{filepath.Join(dir, "leak.go"): violation},
-		}
+		fake := fakeTreeWithViolation(root, filepath.Join(test.dir, "leak.go"))
 
 		err := runWithArchitectureFS(root, fake)
 		if gotErr := err != nil; gotErr != test.wantErr {
 			t.Errorf("%s: runWithArchitectureFS error = %v, want error %v", test.name, err, test.wantErr)
 		}
 	}
+}
+
+// TestRunWithArchitectureFSSkipsRepositoryGitDirectory proves a review tool's
+// frozen copy under the repository's own .git directory (the candidate view
+// that blocked a merge) is not scanned as this repository's code, while a
+// violation beside it still fails.
+func TestRunWithArchitectureFSSkipsRepositoryGitDirectory(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		path    string
+		wantErr bool
+	}{
+		{"candidate view under the repository .git directory", ".git/gentle-ai/candidate-views/e0297532/internal/x/store.go", false},
+		{"ordinary path", "internal/x/store.go", true},
+	} {
+		root := filepath.Clean(".")
+		fake := fakeTreeWithViolation(root, filepath.FromSlash(test.path))
+
+		err := runWithArchitectureFS(root, fake)
+		if gotErr := err != nil; gotErr != test.wantErr {
+			t.Errorf("%s: runWithArchitectureFS error = %v, want error %v", test.name, err, test.wantErr)
+		}
+	}
+}
+
+// fakeTreeWithViolation builds a fake tree holding one owned-table violation
+// at path under root, registering the directory chain the walker descends.
+func fakeTreeWithViolation(root, path string) fakeArchitectureFS {
+	fake := fakeArchitectureFS{
+		directories: map[string][]fs.DirEntry{},
+		files:       map[string][]byte{},
+	}
+	dir := root
+	parts := strings.Split(filepath.ToSlash(path), "/")
+	for _, name := range parts[:len(parts)-1] {
+		fake.directories[dir] = append(fake.directories[dir], fakeDirEntry{name: name, mode: fs.ModeDir})
+		dir = filepath.Join(dir, name)
+	}
+	name := parts[len(parts)-1]
+	fake.directories[dir] = append(fake.directories[dir], fakeDirEntry{name: name})
+	fake.files[filepath.Join(dir, name)] = []byte("package copied\nconst query = \"INSERT INTO activity_log DEFAULT VALUES\"\n")
+	return fake
 }
 
 type fakeArchitectureFS struct {

@@ -1,11 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationCenterSource, NotificationPage, NotificationRow } from '../../../../../shared/contracts/notification-center.types';
 import { triggerIntersectionObservers } from '../../../../../test/setup';
 import { NotificationCenterPanel } from '../NotificationCenterPanel';
 import { notificationsQueryWrapper } from './notification-center.test-support';
-
-afterEach(cleanup);
 
 /**
  * Rows one page carries. Written as a literal rather than imported from

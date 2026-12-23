@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { EpisodeRenamePanel } from '../EpisodeRenamePanel';
 import { useEpisodeRenamePanel } from '../use-episode-rename-panel';
@@ -26,8 +26,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): HookReturn {
   mockedHook.mockReturnValue(value);
   return value;
 }
-
-afterEach(cleanup);
 
 describe('EpisodeRenamePanel', () => {
   it('renders a skeleton while the preference loads', () => {

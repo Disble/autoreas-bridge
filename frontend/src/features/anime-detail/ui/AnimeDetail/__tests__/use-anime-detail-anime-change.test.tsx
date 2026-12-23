@@ -139,7 +139,6 @@ async function expectRefire(source: DetailFixture): Promise<void> {
 describe('useAnimeDetail anime change', () => {
   beforeEach(() => {
     vi.spyOn(ReactRouter, 'useNavigate').mockReturnValue(navigateMock);
-    navigateMock.mockClear();
     window.history.replaceState(null, '');
   });
 

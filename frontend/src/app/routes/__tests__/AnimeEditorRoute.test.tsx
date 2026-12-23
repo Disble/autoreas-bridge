@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createModulesTestWrapper } from '../../../shared/query/test-support/bridge-modules.test-support';
 import { status } from '../../../shared/query/test-support/readiness-source.test-support';
 import { AnimeEditorRoute } from '../AnimeEditorRoute';
@@ -27,11 +27,6 @@ function renderRoute() {
 }
 
 describe('AnimeEditorRoute', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('renders the Library tab by default with a Create tab available', () => {
     renderRoute();
 
@@ -56,11 +51,6 @@ describe('AnimeEditorRoute', () => {
   });
 });
 describe('AnimeEditorRoute initial tab', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('opens on Create when the route supplies it, instead of reading create as an anime id', () => {
     render(
       <MemoryRouter initialEntries={['/editor/create']}>

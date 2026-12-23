@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type {
   EpisodeDurationRow,
   EpisodeDurationRuntimeSource,
@@ -24,8 +24,6 @@ vi.mock('../episode-durations-section.constants', async (importOriginal) => ({
   /** No settle wait: the card reads on the next task. */
   EPISODE_DURATIONS_RELOAD_DELAY_MS: 0,
 }));
-
-afterEach(cleanup);
 
 /**
  * Builds one measured row.
@@ -365,6 +363,21 @@ describe('EpisodeDurationsSection own draft', () => {
     expect(screen.getByText('No unsaved changes')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save episodes' })).toBeDisabled();
     expect(screen.queryByText('Episode durations were not saved.')).toBeNull();
+  });
+
+  it('locks Re-analyze while a save runs, so the save cannot drop a confirmed review', async () => {
+    let answerSave: (result: EpisodeDurationSaveResult) => void = () => undefined;
+    const save = vi.fn(() => new Promise<EpisodeDurationSaveResult>((resolve) => { answerSave = resolve; }));
+    renderSection(createFakeSource(vi.fn().mockResolvedValue(section()), save));
+    await screen.findByRole('button', { name: 'Re-analyze folder' });
+    expand();
+    await editEpisodeThree('46');
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Save/ }));
+
+    expect(await screen.findByRole('button', { name: 'Re-analyze folder (Saving…)' })).toBeDisabled();
+    await act(async () => answerSave({ outcome: 'applied', changed: 1 }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Re-analyze folder' })).toBeEnabled());
   });
 
   it('runs a re-analysis with progress and Cancel, locks row edits and Save, then confirms the review into the card draft', async () => {

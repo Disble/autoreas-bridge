@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 /** Stands in for the syncing-anime-panel hook so this suite asserts rendering only. */
 const useSyncingAnimePanelMock = vi.fn();
@@ -11,8 +11,6 @@ vi.mock('../use-syncing-anime-panel', () => ({
 import { SyncingAnimePanel } from '../SyncingAnimePanel';
 
 describe('SyncingAnimePanel', () => {
-  afterEach(cleanup);
-
   it('renders a populated syncing anime list', () => {
     useSyncingAnimePanelMock.mockReturnValue({
       view: {

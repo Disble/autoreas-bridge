@@ -136,7 +136,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): HookReturn {
 describe('IntakePanel', () => {
   afterEach(() => {
     cleanup();
-    vi.clearAllMocks();
     vi.useRealTimers();
   });
 

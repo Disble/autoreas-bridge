@@ -2,7 +2,7 @@ import { toast } from '@heroui/react';
 import { useCallback, useMemo, useState } from 'react';
 import type { AnimeEditorSaveResult, SaveAnimeEditorCommand } from '../../../../shared/contracts/anime.types';
 import { useBridgeMutation } from '../../../../shared/query/use-bridge-mutation/use-bridge-mutation';
-import { toShownRecordLoadError } from './anime-editor-record.helpers';
+import { applyAnimeEditorAnswer, applyAnimeEditorSettledRead, retainAnimeEditorAttempt, toShownRecordLoadError } from './anime-editor-record.helpers';
 import { ANIME_EDITOR_DEFAULT_DRAFT } from './anime-editor-workspace.constants';
 import { createAnimeEditorDraft, createAnimeEditorSaveCommand, hasAnimeEditorChanges, isIntentionalEditorOutcome, raceAnimeEditorCall, resolveAnimeEditorFeedbackMessage, toAnimeEditorToastKind, toEditorErrorMessage, validateAnimeEditorDraft } from './anime-editor-workspace.helpers';
 import type { AnimeEditorDraft, AnimeEditorRecordState, AnimeEditorSettledRecordRead, UseAnimeEditorRecordOptions } from './anime-editor-workspace.types';
@@ -22,6 +22,7 @@ export function useAnimeEditorRecord(options: Readonly<UseAnimeEditorRecordOptio
     isLoadingRecord: false,
     isSaving: false,
     retainsAttemptedDraft: false,
+    settledReads: 0,
   });
 
   // 3. Context/3rd Party Hooks
@@ -39,18 +40,13 @@ export function useAnimeEditorRecord(options: Readonly<UseAnimeEditorRecordOptio
   const draftPickers = useAnimeEditorDraftPickers(source, patchDraft);
   const { resetAppliedMetadata } = metadataPatch;
   /**
-   * Replaces the draft from one settled read of the selected record; a failed
-   * read clears the record and shows why. A pending Undo's pre-image belongs to
-   * the record it was captured against, so a record swap drops it (design D9).
+   * Replaces the draft from one settled read of the selected record, keeping
+   * the edits made since a restore or repeat; a failed read clears the record
+   * and shows why. A pending Undo's pre-image belongs to the record it was
+   * captured against, so a record swap drops it (design D9).
    */
   const applySettledRead = useCallback((read: AnimeEditorSettledRecordRead) => {
-    setState((current) => ({
-      ...current,
-      selectedRecord: read.selectedRecord,
-      draft: createAnimeEditorDraft(read.selectedRecord),
-      retainsAttemptedDraft: false,
-      recordLoadError: read.recordLoadError,
-    }));
+    setState((current) => applyAnimeEditorSettledRead(current, read));
     resetAppliedMetadata();
   }, [resetAppliedMetadata]);
   const { isLoadingRecord, loadRecord } = useAnimeEditorRecordRead(editorSource, options.selectedAnimeId, applySettledRead);
@@ -83,31 +79,29 @@ export function useAnimeEditorRecord(options: Readonly<UseAnimeEditorRecordOptio
       setState((current) => ({ ...current, retainsAttemptedDraft: true }));
       return { outcome: 'error', message: validation };
     }
+    const origin = { animeId: state.selectedRecord.animeId, draft: state.draft, settledReads: state.settledReads };
     setState((current) => ({ ...current, isSaving: true }));
     try {
       const result = await raceAnimeEditorCall(saveAnimeEditor(createAnimeEditorSaveCommand(state.selectedRecord, state.draft)));
       if (isIntentionalEditorOutcome(result)) {
-        const authority = result.record ?? (await editorSource.getAnimeEditorRecord(state.selectedRecord.animeId)).record;
-        setState((current) => ({
-          ...current, selectedRecord: authority, draft: createAnimeEditorDraft(authority),
-          retainsAttemptedDraft: false,
-        }));
+        const authority = result.record ?? (await editorSource.getAnimeEditorRecord(origin.animeId)).record;
+        setState((current) => applyAnimeEditorAnswer(current, origin, authority));
         toast[toAnimeEditorToastKind(result.outcome)](resolveAnimeEditorFeedbackMessage(result, 'Changes saved.'));
       } else {
-        setState((current) => ({ ...current, selectedRecord: result.record ?? current.selectedRecord, retainsAttemptedDraft: true }));
+        setState((current) => retainAnimeEditorAttempt(current, origin.animeId, result.record));
         toast[toAnimeEditorToastKind(result.outcome)](resolveAnimeEditorFeedbackMessage(result, 'No changes were applied.'));
       }
       return result;
     } catch (error) {
       const message = toEditorErrorMessage(error);
-      setState((current) => ({ ...current, retainsAttemptedDraft: true }));
+      setState((current) => retainAnimeEditorAttempt(current, origin.animeId));
       toast.danger(message);
       return { outcome: 'error', message };
     } finally {
       setState((current) => ({ ...current, isSaving: false }));
     }
-  }, [editorSource, saveAnimeEditor, state.draft, state.selectedRecord]);
-  const lifecycle = useAnimeEditorLifecycleActions({ source, editorSource }, state.selectedRecord, setState, loadRecord);
+  }, [editorSource, saveAnimeEditor, state.draft, state.selectedRecord, state.settledReads]);
+  const lifecycle = useAnimeEditorLifecycleActions({ source, editorSource }, state, setState, loadRecord);
 
   return {
     ...state,

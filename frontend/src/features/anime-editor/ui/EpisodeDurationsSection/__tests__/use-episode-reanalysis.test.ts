@@ -11,6 +11,7 @@ import type { EpisodeDurationEdit } from '../../../../../shared/contracts/anime.
 import { createBridgeQueryTestWrapper } from '../../../../../shared/query/test-support/bridge-query.test-support';
 import type { UseEpisodeReanalysisOptions } from '../episode-durations-section.types';
 import { useEpisodeReanalysis } from '../use-episode-reanalysis';
+import { renderCardWithLateMessage } from './late-message.test-support';
 
 /**
  * A fresh query wrapper: the re-analysis and its cancel run as bridge mutations.
@@ -183,6 +184,23 @@ describe('useEpisodeReanalysis', () => {
     await waitFor(() => expect(harness.source.cancelEpisodeReanalysis).toHaveBeenCalledTimes(1));
     expect(result.current.review).toBeUndefined();
     expect(result.current.analysis.isRunning).toBe(false);
+  });
+
+  it.each<[string, (harness: Harness) => void]>([
+    ['progress', (harness) => harness.emit({ animeId: 'anime-1', index: 3, total: 12, episode: 3 })],
+    ['answer', (harness) => harness.settle(REVIEW)],
+  ])('drops the %s of the anime left behind when it lands as the next one shows', async (_message, deliver) => {
+    const harness = createHarness();
+    const other = { ...REQUEST, animeId: 'anime-2' };
+    const { result, openOtherAnime } = renderCardWithLateMessage((animeId) => useEpisodeReanalysis(options(harness.source, { request: animeId === 'anime-1' ? REQUEST : other })));
+    act(() => { void result.current.onReanalyze(); });
+    await flushMutations();
+
+    await openOtherAnime(() => deliver(harness));
+
+    expect(result.current.analysis).toEqual({ isRunning: false });
+    expect(result.current.review).toBeUndefined();
+    expect(harness.source.cancelEpisodeReanalysis).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { AnimeMetadataCandidate } from '../../../metadata-lookup.types';
 import { AnimeMetadataLookupModal } from '../AnimeMetadataLookupModal';
@@ -88,10 +88,6 @@ function typeQuery(value: string): void {
 }
 
 describe('AnimeMetadataLookupModal', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
 
   describe('the Fetch metadata trigger', () => {
     it('is disabled while Name is empty', () => {
@@ -153,8 +149,8 @@ describe('AnimeMetadataLookupModal', () => {
       expect(screen.queryByRole('status')).toBeNull();
       expect(screen.queryByText(METADATA_LOOKUP_ERROR_TITLE)).toBeNull();
       expect(screen.queryByLabelText('MyAnimeList candidates')).toBeNull();
-      // D11 -- no recovery action button; the search field above is the recovery control.
-      expect(screen.queryByRole('button', { name: /clear|refine|search again/i })).toBeNull();
+      // D11 -- the search field above is the only recovery control, with its own clear button.
+      expect(screen.getAllByRole('button', { name: /clear|refine|search again/i }).map((button) => button.getAttribute('aria-label'))).toEqual(['Clear search']);
     });
 
     it('reorders MyAnimeList\'s own order by similarity to the query, and highlights only the pressed row', async () => {

@@ -1,9 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { NotificationEmptyState } from '../NotificationEmptyState';
 import type { NotificationEmptyStateProps } from '../notification-empty-state.types';
-
-afterEach(cleanup);
 
 /** A healthy store with records, on the active view, with no filters: override what each case needs. */
 const BASE: NotificationEmptyStateProps = {

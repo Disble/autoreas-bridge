@@ -145,7 +145,6 @@ describe('NotificationToasts + the missed-schedule seam', () => {
     resetDownloadRuntimeStore();
     ports.notificationListeners.clear();
     ports.archivedListeners.clear();
-    vi.clearAllMocks();
   });
 
   it('shows ONE missed-schedule toast when the backend record and the local notice describe the same day', async () => {

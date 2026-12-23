@@ -1,8 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { HelpTooltip } from '../HelpTooltip';
-
-afterEach(cleanup);
 
 describe('HelpTooltip', () => {
   it('names the "(?)" button for what it explains and reveals the message on focus', async () => {

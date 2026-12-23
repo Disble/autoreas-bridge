@@ -232,6 +232,29 @@ function transformNotificationWindow(
 }
 
 /**
+ * Appends an older page to the rows shown when it answers, so a record
+ * archived or marked read while it loaded stays that way. A page read after a
+ * cursor the list no longer ends at is dropped.
+ * @param loaded The loaded window, if any.
+ * @param first What the first-page query holds.
+ * @param requestedCursor The cursor the page was read after.
+ * @param page The older page.
+ * @returns The next window.
+ */
+function appendOlderNotificationPage(
+  loaded: NotificationListWindow | undefined,
+  first: NotificationFirstPage,
+  requestedCursor: string,
+  page: NotificationPage,
+): NotificationListWindow | undefined {
+  if (toShownNotificationRows(first, loaded).cursor !== requestedCursor) {
+    return loaded;
+  }
+  const appended = transformNotificationWindow(loaded, first, (rows) => [...rows, ...page.items]);
+  return appended === undefined ? undefined : { ...appended, cursor: page.nextCursor ?? '' };
+}
+
+/**
  * Owns the notification master list's keyset-cursor pagination and nothing
  * else: the first page through `useBridgeQuery` on the `notifications` module
  * (read again when the view/unread/search/facet filters change, and on a
@@ -292,26 +315,25 @@ export function useNotificationCenterPage(input: Readonly<NotificationCenterPage
   const listState = toNotificationListState(toAsyncView(firstPage).kind, firstPage.data !== undefined);
 
   // 6. Callbacks (useCallback calling pure helpers)
-  const { answeredAt } = first;
   const onLoadMore = useCallback(() => {
     if (isFetchingRef.current || shown.cursor === '') {
       return;
     }
     isFetchingRef.current = true;
     const requestedKey = serializedKey;
-    const shownRows = shown.rows;
+    const requestedCursor = shown.cursor;
     source
-      .listNotifications(toNotificationPageRequest({ view, unreadOnly, search, levels, sources }, shown.cursor))
+      .listNotifications(toNotificationPageRequest({ view, unreadOnly, search, levels, sources }, requestedCursor))
       .then((page) => {
         if (queryKeyRef.current === requestedKey) {
-          setLoaded({ queryKey: requestedKey, firstPageAt: answeredAt, rows: [...shownRows, ...page.items], cursor: page.nextCursor ?? '' });
+          setLoaded((current) => appendOlderNotificationPage(current, firstPageRef.current, requestedCursor, page));
         }
       })
       .catch(() => undefined)
       .finally(() => {
         isFetchingRef.current = false;
       });
-  }, [answeredAt, serializedKey, shown.cursor, shown.rows, source, view, unreadOnly, search, levels, sources]);
+  }, [serializedKey, shown.cursor, source, view, unreadOnly, search, levels, sources]);
 
   const { refetch: refetchFirstPage } = firstPage;
   const refetch = useCallback(() => {

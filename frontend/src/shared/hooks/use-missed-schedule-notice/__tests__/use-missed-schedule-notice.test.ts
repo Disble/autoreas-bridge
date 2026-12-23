@@ -29,7 +29,6 @@ function renderNotice(source: ReturnType<typeof createDownloadsSourceFake>) {
 describe('useMissedScheduleNotice', () => {
   afterEach(() => {
     resetDownloadRuntimeStore();
-    vi.clearAllMocks();
   });
 
   it('loads the notice on mount, then keeps the decision with safe feedback when Ignore or Run now fail', async () => {

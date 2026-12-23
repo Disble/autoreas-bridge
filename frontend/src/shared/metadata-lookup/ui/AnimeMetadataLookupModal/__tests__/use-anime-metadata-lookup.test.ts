@@ -137,6 +137,27 @@ describe('useAnimeMetadataLookup', () => {
     });
   });
 
+  it.each([
+    ['is too short to search', 'na', 'idle', []],
+    ['is answered from the cache', 'bleach', 'resolved', [candidate(2, 'Bleach')]],
+  ])('drops the answer in flight once the query %s', async (_case, nextQuery, state, candidates) => {
+    const naruto = createDeferred<MyAnimeListSearchResultDTO>();
+    const search = vi.fn().mockResolvedValueOnce(searchResult([candidate(2, 'Bleach')])).mockReturnValueOnce(naruto.promise);
+    const { result } = renderHook(() => useAnimeMetadataLookup('', createFakeSource({ SearchMyAnimeList: search })));
+    for (const query of ['bleach', 'naruto', nextQuery]) {
+      act(() => result.current.onQueryChange(query));
+      advancePastDebounce();
+      await flushMicrotasks();
+    }
+    expect(search).toHaveBeenCalledTimes(2);
+
+    naruto.resolve(searchResult([candidate(1, 'Naruto')]));
+    await flushMicrotasks();
+
+    expect(result.current.state).toBe(state);
+    expect(result.current.candidates).toEqual(candidates);
+  });
+
   describe('one search session -- non-negotiable #9 and #5', () => {
     it('skips a sub-minimum query, coalesces rapid changes, hits the cache, and fetches detail only on confirm', async () => {
       const search = vi.fn().mockResolvedValue(searchResult([candidate(1, 'Bleach: Sennen Kessen-hen')]));

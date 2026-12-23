@@ -57,9 +57,10 @@ describe('useRunHistoryDetail default anime ports', () => {
   });
 
   it('names and covers the anime through the anime module, reading a not_found anime as unnamed', async () => {
-    const getAnimeDetail = vi
-      .spyOn(BRIDGE_ANIME_SOURCE, 'getAnimeDetail')
-      .mockImplementation((id) => (id === 'a1' ? Promise.resolve({ name: 'Frieren' } as AnimeDetail) : Promise.reject(createBridgeError('not_found', `anime ${id} not found`))));
+    const getAnimeDetail = vi.spyOn(BRIDGE_ANIME_SOURCE, 'getAnimeDetail');
+    vi.when(getAnimeDetail)
+      .calledWith('a1').thenResolve({ name: 'Frieren' } as AnimeDetail)
+      .calledWith('a2').thenReject(createBridgeError('not_found', 'anime a2 not found'));
     const getAnimeCover = vi.spyOn(BRIDGE_ANIME_SOURCE, 'getAnimeCover').mockResolvedValue({ source: 'cover', dataUrl: 'data:image/png;base64,AA' });
 
     const { result } = renderDetail();

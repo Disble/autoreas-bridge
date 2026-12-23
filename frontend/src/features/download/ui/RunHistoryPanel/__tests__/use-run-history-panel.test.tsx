@@ -357,7 +357,10 @@ describe('useRunHistoryPanel run story', () => {
       ],
     };
     const storySource = { getRunStory: vi.fn().mockResolvedValue(unnamed) };
-    const nameSource = { getAnimeDetail: vi.fn().mockImplementation((id: string) => (id === 'a1' ? Promise.resolve({ name: 'Frieren' }) : Promise.resolve(null))) };
+    const nameSource = { getAnimeDetail: vi.fn() };
+    vi.when(nameSource.getAnimeDetail)
+      .calledWith('a1').thenResolve({ name: 'Frieren' })
+      .calledWith('a2').thenResolve(null);
     const source = createSource({ listDownloadRuns: vi.fn().mockResolvedValue([createRun(1, { episodesFound: 2, episodesDownloaded: 2, episodesFailed: 0, episodesDownloading: 0 })]) });
     const { result } = renderHook(() => useRunHistoryPanel(source, { storySource, coverSource, nameSource }), { wrapper: atRoute() });
     const rows = () => result.current.viewModel.detail?.groups.find((group) => group.id === 'downloaded')?.rows?.map(({ name, isNameLoading }) => ({ name, isNameLoading }));

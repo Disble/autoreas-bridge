@@ -43,7 +43,6 @@ function renderOverview(source: SeasonDataSource) {
 describe('useOverviewPanel', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('fetches the season and its animes on mount, passing readOnly and errorMessage through unchanged', async () => {
@@ -137,7 +136,6 @@ function renderLineup(source: Partial<SeasonSource>, covers: SeasonCoverSource =
 describe('useOverviewLineup', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('reads the viewed season lineup, asks each cover, and keeps the model identity while unchanged', async () => {

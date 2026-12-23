@@ -155,7 +155,6 @@ describe('useIntakePanel discarded rows', () => {
   afterEach(() => {
     disconnectSeasonMatchingStore();
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('keeps discarded rows apart, restores one, and returns to the active rows once none is left', async () => {

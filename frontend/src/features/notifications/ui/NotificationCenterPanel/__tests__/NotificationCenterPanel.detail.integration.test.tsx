@@ -1,10 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationActionResult, NotificationCenterSource, NotificationDetail, NotificationPage } from '../../../../../shared/contracts/notification-center.types';
 import { NotificationCenterPanel } from '../NotificationCenterPanel';
 import { notificationsQueryWrapper } from './notification-center.test-support';
-
-afterEach(cleanup);
 
 /** The one row the master list returns in every case here. */
 const LISTED_PAGE: NotificationPage = {

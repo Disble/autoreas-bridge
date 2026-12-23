@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationAction, NotificationDetailRow as NotificationDetailRowDTO } from '../../../../../shared/contracts/notification-center.types';
 import { NotificationDetailRows } from '../NotificationDetailRows';
 import { notificationsQueryWrapper } from '../../NotificationCenterPanel/__tests__/notification-center.test-support';
@@ -8,8 +8,6 @@ import { notificationsQueryWrapper } from '../../NotificationCenterPanel/__tests
 vi.mock('../use-notification-detail-covers', () => ({
   useNotificationDetailCovers: vi.fn().mockReturnValue(new Map()),
 }));
-
-afterEach(cleanup);
 
 /** Minimal row fixture builder, matching the row test's own. */
 function buildRow(overrides: Partial<NotificationDetailRowDTO> = {}): NotificationDetailRowDTO {

@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { CatalogResultLine } from '../CatalogResultLine';
 import { CatalogToolbar } from '../CatalogToolbar';
 import type { CatalogPanelState } from '../catalog-panel.types';
@@ -43,8 +43,6 @@ function lastSelectionKeys(callback: unknown): readonly unknown[] {
   }
   return Array.from(lastCall[0]);
 }
-
-afterEach(cleanup);
 
 describe('CatalogToolbar', () => {
   it('reports the search and clears it with Esc', async () => {

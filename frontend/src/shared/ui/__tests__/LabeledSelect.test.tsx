@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { coerceLabeledSelectValue, coerceLabeledSelectValues } from '../LabeledSelect.helpers';
 import { LabeledSelect } from '../LabeledSelect';
@@ -17,10 +17,6 @@ const genreOptions = [
   { value: 'action', label: 'Action' },
   { value: 'drama', label: 'Drama' },
 ];
-
-afterEach(() => {
-  cleanup();
-});
 
 describe('LabeledSelect', () => {
   it('renders the HeroUI select scaffold with label and option text, and opens the list from the trigger', () => {

@@ -1,11 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { NotificationAction, NotificationDetailRow as NotificationDetailRowDTO } from '../../../../../shared/contracts/notification-center.types';
 import { NotificationDetailRow } from '../NotificationDetailRow';
 import { notificationsQueryWrapper } from '../../NotificationCenterPanel/__tests__/notification-center.test-support';
-
-afterEach(cleanup);
 
 /** Minimal row fixture builder, matching the helpers test's own. */
 function buildRow(overrides: Partial<NotificationDetailRowDTO> = {}): NotificationDetailRowDTO {

@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogView } from '../catalog-panel.types';
 import { catalogSessionStore, resetCatalogSession } from '../catalog-session.store';
 
@@ -34,8 +34,6 @@ import { CatalogPanel } from '../CatalogPanel';
 beforeEach(() => {
   resetCatalogSession();
 });
-
-afterEach(cleanup);
 
 /**
  * The results list, a `ul` named "Anime catalog"; the skeleton list carries no name. A selector, not

@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ANIME_SCHEDULE_ORDERING_EMPTY_MESSAGE } from '../../../../../shared/ordering/ui/AnimeScheduleOrdering/anime-schedule-ordering.constants';
 import { ORDERING_BOARD_LIVE_LOADING_LABEL, ORDERING_BOARD_LOADING_LABEL, ORDERING_EMPTY_DESCRIPTION, ORDERING_EMPTY_MESSAGE, ORDERING_EMPTY_TITLE, WEEKDAYS } from '../ordering-board.constants';
@@ -48,11 +48,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): void {
 }
 
 describe('OrderingBoard empty states', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('shows the waiting Airis section in the empty rail with plain weekday lanes, and navigates to Selection', () => {
     const onNavigate = vi.fn();
     mockHook();
@@ -122,11 +117,6 @@ describe('OrderingBoard empty states', () => {
 });
 
 describe('OrderingBoard live board read states', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('shows the loading skeleton instead of the board while the live board is still being read', () => {
     mockHook({ isLiveLoading: true });
     render(<OrderingBoard onNavigate={vi.fn()} />);
@@ -188,8 +178,6 @@ function renderGrid(overrides: Partial<OrderingWeekdayGridProps> = {}) {
 }
 
 describe('OrderingWeekdayGrid', () => {
-  afterEach(cleanup);
-
   it('renders the seven weekday lanes as named drop zones in Monday-to-Sunday order', () => {
     renderGrid();
 

@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { LookupModal } from '../LookupModal';
 import type { LookupModalProps, LookupModalState } from '../lookup-modal.types';
@@ -61,10 +61,6 @@ function visibleStates(): Record<'loading' | 'failed' | 'empty' | 'list', boolea
 }
 
 describe('LookupModal', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it.each<{ state: LookupModalState; hasCandidates: boolean; visible: readonly string[] }>([
     { state: 'idle', hasCandidates: false, visible: [] },
     { state: 'loading', hasCandidates: false, visible: ['loading'] },

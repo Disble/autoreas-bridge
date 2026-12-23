@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { RateAnimeModal } from '../RateAnimeModal';
 import { useRateAnimeModal } from '../use-rate-anime-modal';
@@ -11,11 +11,6 @@ vi.mock('../use-rate-anime-modal', () => ({
 vi.mocked(useRateAnimeModal);
 
 describe('RateAnimeModal', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('renders a tertiary "Rate" trigger for an ungraded anime by default', () => {
     render(<RateAnimeModal animeId="anime-a" rawName="Anime A" currentGrade={0} gradeSource="" />);
     const trigger = screen.getByRole('button', { name: 'Rate Anime A' });

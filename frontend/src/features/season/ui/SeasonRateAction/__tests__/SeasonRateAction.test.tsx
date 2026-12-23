@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { SeasonAnimeRow } from '../../../../../shared/contracts/season.types';
 import { SeasonRateAction } from '../SeasonRateAction';
@@ -33,11 +33,6 @@ function candidate(grade: number): SeasonAnimeRow {
 }
 
 describe('SeasonRateAction', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('renders the rate modal when the anime is a season candidate', () => {
     mockedUseSeasonRateAction.mockReturnValue({ candidate: candidate(4) });
     render(<SeasonRateAction animeId="anime-a" rawName="Anime A" />);

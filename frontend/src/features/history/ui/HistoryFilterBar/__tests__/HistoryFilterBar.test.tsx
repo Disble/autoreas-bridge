@@ -1,10 +1,8 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { HISTORY_FILTER_BAR_RANGE_ARIA_LABEL } from '../history-filter-bar.constants';
 import { HistoryFilterBar } from '../HistoryFilterBar';
 import type { HistoryDateRange, HistoryFilterBarProps } from '../history-filter-bar.types';
-
-afterEach(cleanup);
 
 /**
  * Builds the bar's full prop set, overridden per case.

@@ -1,13 +1,8 @@
 import bellIcon from '@iconify-icons/solar/bell-bold-duotone';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { AwaitingSelectionPane } from '../AwaitingSelectionPane';
 import { AWAITING_SELECTION_EMPTY_VALUE } from '../awaiting-selection-pane.constants';
-
-/** Removes rendered pane DOM after each scenario. */
-afterEach(() => {
-  cleanup();
-});
 
 describe('AwaitingSelectionPane', () => {
   it('announces the prompt as a heading with its one line, and hides the dimmed preview from assistive tech', () => {

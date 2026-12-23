@@ -1,10 +1,8 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationAction, NotificationCenterSource } from '../../../../../shared/contracts/notification-center.types';
 import { NotificationDetailFooter } from '../NotificationDetailFooter';
 import { notificationsQueryWrapper } from '../../NotificationCenterPanel/__tests__/notification-center.test-support';
-
-afterEach(cleanup);
 
 /** Minimal action fixture builder, matching `notification-detail.helpers.test.ts`'s own. */
 function buildAction(overrides: Partial<NotificationAction> = {}): NotificationAction {

@@ -1,6 +1,6 @@
 import { Time } from '@internationalized/date';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ModuleReadiness } from '../../../../../../shared/contracts/readiness.types';
 import { createBridgeError } from '../../../../../../shared/query/bridge-error/bridge-error.helpers';
@@ -50,10 +50,6 @@ async function renderLoaded(port: CheckTimePort) {
 }
 
 describe('useIntakeCheckTime', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('loads the stored check time closed', async () => {
     const { result } = await renderLoaded(fakePort('06:15'));
     expect(result.current.view).toEqual({ kind: 'ready', data: '06:15', isRefreshing: false });

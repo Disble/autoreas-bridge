@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 /** The reconcile action the mocked hook hands the button. */
 const onTriggerSync = vi.fn();
@@ -28,10 +28,6 @@ vi.mock('../../../../dashboard/ui/SyncingAnimePanel/SyncingAnimePanel', () => ({
 import { DevicesWorkspace } from '../DevicesWorkspace';
 
 describe('DevicesWorkspace', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('renders all four sections: Pairing, Connected Devices, Syncing Now, and Trigger Reconcile', () => {
     render(<DevicesWorkspace />);
 

@@ -180,7 +180,7 @@ func TestRepositoryFrontendFileSizePolicyWiresWarningAndFailurePaths(t *testing.
 	root := repoRootFromTest(t)
 	requireFileContainsAll(t, readRepoFile(t, root, filepath.Join("frontend", "package.json")), "frontend/package.json", []string{
 		"\"filesize:warning\": \"node ./scripts/check-file-size-warnings.mjs\"",
-		"\"lint\": \"eslint .\"",
+		"\"lint\": \"bun lint --no-script .\"",
 	}...)
 
 	requireFileContainsAll(t, readRepoFile(t, root, filepath.Join("frontend", "eslint.config.js")), "frontend/eslint.config.js", []string{

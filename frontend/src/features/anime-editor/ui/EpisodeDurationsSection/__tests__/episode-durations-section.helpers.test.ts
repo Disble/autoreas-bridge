@@ -289,11 +289,12 @@ describe('toEpisodeReanalyzeButton', () => {
     /** A ready load for one folder status. */
     const ready = (folderStatus: EpisodeDurationSection['folderStatus']) => ({ status: 'ready' as const, section: section({ folderStatus }) });
 
-    expect(toEpisodeReanalyzeButton(ready('found'), false)).toEqual({ isDisabled: false, ariaLabel: 'Re-analyze folder', tooltip: 'Re-analyze folder' });
-    expect(toEpisodeReanalyzeButton(ready('none'), false)).toEqual({ isDisabled: true, ariaLabel: 'Re-analyze folder (Set a folder first)', tooltip: 'Re-analyze folder · Set a folder first' });
-    expect(toEpisodeReanalyzeButton(ready('missing'), false).ariaLabel).toBe('Re-analyze folder (Folder not found)');
-    expect(toEpisodeReanalyzeButton(ready('found'), true).ariaLabel).toBe('Re-analyze folder (Analyzing…)');
-    expect(toEpisodeReanalyzeButton({ status: 'loading' }, false)).toEqual({ isDisabled: true, ariaLabel: 'Re-analyze folder', tooltip: 'Re-analyze folder' });
+    expect(toEpisodeReanalyzeButton(ready('found'), false, false)).toEqual({ isDisabled: false, ariaLabel: 'Re-analyze folder', tooltip: 'Re-analyze folder' });
+    expect(toEpisodeReanalyzeButton(ready('none'), false, false)).toEqual({ isDisabled: true, ariaLabel: 'Re-analyze folder (Set a folder first)', tooltip: 'Re-analyze folder · Set a folder first' });
+    expect(toEpisodeReanalyzeButton(ready('missing'), false, false).ariaLabel).toBe('Re-analyze folder (Folder not found)');
+    expect(toEpisodeReanalyzeButton(ready('found'), true, false).ariaLabel).toBe('Re-analyze folder (Analyzing…)');
+    expect(toEpisodeReanalyzeButton(ready('found'), false, true)).toEqual({ isDisabled: true, ariaLabel: 'Re-analyze folder (Saving…)', tooltip: 'Re-analyze folder · Saving…' });
+    expect(toEpisodeReanalyzeButton({ status: 'loading' }, false, false)).toEqual({ isDisabled: true, ariaLabel: 'Re-analyze folder', tooltip: 'Re-analyze folder' });
   });
 });
 

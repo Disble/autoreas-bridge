@@ -1,13 +1,11 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationCenterSource } from '../../../../shared/contracts/notification-center.types';
 import type { ModuleReadiness } from '../../../../shared/contracts/readiness.types';
 import { createBridgeError } from '../../../../shared/query/bridge-error/bridge-error.helpers';
 import { connectBridgeEvents, createModulesTestWrapper } from '../../../../shared/query/test-support/bridge-modules.test-support';
 import { status } from '../../../../shared/query/test-support/readiness-source.test-support';
 import { NotificationsNavBadge } from '../NotificationsNavBadge';
-
-afterEach(cleanup);
 
 /** The notifications module, ready. */
 const READY = status('notifications', 'ready');

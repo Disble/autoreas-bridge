@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationDetail as NotificationDetailDTO } from '../../../../../shared/contracts/notification-center.types';
 import { NotificationDetail } from '../NotificationDetail';
 import { notificationsQueryWrapper } from '../../NotificationCenterPanel/__tests__/notification-center.test-support';
@@ -7,8 +7,6 @@ import { notificationsQueryWrapper } from '../../NotificationCenterPanel/__tests
 vi.mock('../use-notification-detail-covers', () => ({
   useNotificationDetailCovers: vi.fn().mockReturnValue(new Map()),
 }));
-
-afterEach(cleanup);
 
 /**
  * Builds the record the edge cases below are read from. Mirrors the fixture in

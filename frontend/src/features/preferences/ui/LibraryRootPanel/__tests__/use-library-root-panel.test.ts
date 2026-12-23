@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ModuleReadiness } from '../../../../../shared/contracts/readiness.types';
 import { createBridgeError } from '../../../../../shared/query/bridge-error/bridge-error.helpers';
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
@@ -81,11 +81,6 @@ async function renderLoaded(source: LibraryRootSource, pickerSource: PickerSourc
 }
 
 describe('useLibraryRootPanel', () => {
-  beforeEach(() => {
-    toastMock.success.mockClear();
-    toastMock.danger.mockClear();
-  });
-
   it('stays loading without reading while the settings module starts, then shows the stored root', async () => {
     const source = createSource();
     const { result, emit } = renderPanel(source, status('settings', 'starting'));
@@ -162,6 +157,34 @@ describe('useLibraryRootPanel', () => {
     expect(result.current.root).toBe('E:/Media/Anime');
     expect(result.current.isSaving).toBe(false);
     expect(toastMock.success).toHaveBeenCalledWith(LIBRARY_ROOT_SAVED_MESSAGE);
+  });
+
+  it.each([
+    ['the preview', 'previewLibraryRootChange', NO_MOVES],
+    ['the save', 'setLibraryRoot', undefined],
+  ] as const)('writes the previewed root and keeps the one typed while %s runs', async (_step, binding, value) => {
+    let answer: () => void = () => undefined;
+    let stored = 'D:/Anime';
+    const setLibraryRoot = vi.fn((path: string) => { stored = path; return Promise.resolve(); });
+    const source = createSource({ getLibraryRoot: vi.fn(() => Promise.resolve(stored)), setLibraryRoot });
+    vi.mocked(source[binding]).mockImplementationOnce((path: string) => new Promise<never>((resolve) => {
+      answer = () => {
+        if (binding === 'setLibraryRoot') stored = path;
+        resolve(value as never);
+      };
+    }));
+    const { result } = await renderLoaded(source);
+    act(() => result.current.onRootChange('E:/previewed'));
+    act(() => result.current.onSave());
+    await waitFor(() => expect(source[binding]).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.onRootChange('F:/typed'));
+    act(() => answer());
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(LIBRARY_ROOT_SAVED_MESSAGE));
+    expect(setLibraryRoot.mock.calls).toEqual([['E:/previewed']]);
+    expect(result.current.root).toBe('F:/typed');
+    expect(result.current.isDirty).toBe(true);
   });
 
   it('asks for confirmation before moving active animes, and saves only on confirm', async () => {

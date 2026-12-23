@@ -1,5 +1,5 @@
 import { toast } from '@heroui/react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBridgeError } from '../../../../../shared/query/bridge-error/bridge-error.helpers';
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
@@ -36,7 +36,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  cleanup();
 });
 
 describe('LibraryRootPanel', () => {

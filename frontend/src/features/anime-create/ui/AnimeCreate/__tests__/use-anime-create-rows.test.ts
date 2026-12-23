@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PickerSource } from '../../../../../shared/contracts/picker.types';
 import type { AnimeMetadataSelection } from '../../../../../shared/metadata-lookup/metadata-lookup.types';
 import { createBridgeError } from '../../../../../shared/query/bridge-error/bridge-error.helpers';
@@ -32,10 +32,6 @@ async function flushPicker() {
 }
 
 describe('useAnimeCreateRows -- metadata autofill (SDD-70 slice 6)', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe('D10 -- name autofill re-derives folder through the existing onRowChange channel', () => {
     it('re-derives folder from the applied name when folderManual is false, and keeps folder byte-identical once folderManual is true', () => {
       const { result } = renderHook(() => useAnimeCreateRows('D:\\Anime'));

@@ -1,13 +1,11 @@
-import { cleanup, fireEvent, render as renderWithoutClient, screen } from '@testing-library/react';
+import { fireEvent, render as renderWithoutClient, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AnimeMetadataLookupSource } from '../../../../../shared/metadata-lookup/ui/AnimeMetadataLookupModal/use-anime-metadata-lookup';
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
 import { status } from '../../../../../shared/query/test-support/readiness-source.test-support';
 import { AnimeEditorFormPanel } from '../AnimeEditorFormPanel';
 import type { AnimeEditorWorkspaceViewModel } from '../anime-editor-workspace.types';
-
-afterEach(cleanup);
 
 /**
  * Renders inside a query client whose `anime` module is ready, which the

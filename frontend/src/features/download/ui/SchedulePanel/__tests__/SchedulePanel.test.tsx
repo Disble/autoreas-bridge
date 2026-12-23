@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { SchedulePanel } from '../SchedulePanel';
 import { useSchedulePanel } from '../use-schedule-panel';
 import type { SchedulePanelViewModel } from '../schedule-panel.types';
@@ -65,10 +65,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): void {
 }
 
 describe('SchedulePanel', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('renders a loading skeleton while the status is "loading"', () => {
     mockHook({ status: 'loading' });
 

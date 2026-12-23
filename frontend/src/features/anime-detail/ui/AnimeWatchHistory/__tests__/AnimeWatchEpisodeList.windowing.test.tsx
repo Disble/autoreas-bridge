@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { WatchHistoryEntry, WatchHistoryPage } from '../../../../../shared/contracts/anime.types';
 
 /** Mirrors the backend's default keyset page size (`defaultPageLimit`, `internal/watchhistory/store_page.go`). */
@@ -45,8 +45,6 @@ vi.mock('../../../../../infrastructure/bridge-runtime-source/anime-source.helper
 
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
 import { AnimeWatchEpisodeList } from '../AnimeWatchEpisodeList';
-
-afterEach(cleanup);
 
 /** Counts rendered episode rows in the episode list. */
 function countRows() {

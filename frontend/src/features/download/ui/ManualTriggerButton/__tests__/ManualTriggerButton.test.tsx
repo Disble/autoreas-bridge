@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ManualTriggerButton } from '../ManualTriggerButton';
 import { useManualTriggerButton } from '../use-manual-trigger-button';
 
@@ -11,10 +11,6 @@ vi.mock('../use-manual-trigger-button', () => ({
 const mockedUseManualTriggerButton = vi.mocked(useManualTriggerButton);
 
 describe('ManualTriggerButton', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('renders an enabled trigger button in the "idle" status that calls trigger when pressed', () => {
     const trigger = vi.fn();
     mockedUseManualTriggerButton.mockReturnValue({ viewModel: { status: 'idle' }, trigger });

@@ -30,7 +30,8 @@ export type LibraryRootPreviewOutcome = { readonly kind: 'save' } | { readonly k
 export interface UseLibraryRootChangeOptions {
   readonly source: LibraryRootSource;
   readonly root: string;
-  readonly persist: () => void;
+  /** Saves one path: the one the preview answered for. */
+  readonly persist: (path: string) => void;
   readonly fail: (message: string) => void;
 }
 

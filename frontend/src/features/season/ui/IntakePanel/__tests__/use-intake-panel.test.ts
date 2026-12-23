@@ -27,7 +27,6 @@ describe('useIntakePanel', () => {
   afterEach(() => {
     disconnectSeasonMatchingStore();
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('reads rows on mount, creates the picked rows, then resolves, discards and opens pages through the source', async () => {

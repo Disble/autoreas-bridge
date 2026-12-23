@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CHART_SURFACE, OVERVIEW_LINEUP_COPY, OVERVIEW_LINEUP_LOADING_LABEL, SELECTION_OUTCOME_CHART_COLORS, SELECTION_OUTCOME_EMPTY_MESSAGE, SELECTION_OUTCOME_KEYS } from '../overview-panel.constants';
@@ -47,11 +47,6 @@ function visibleStates(): string[] {
 }
 
 describe('OverviewFinalLineup', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it.each([
     { view: { display: 'loading' as const }, want: ['loading'] },
     { view: { display: 'failed' as const, errorMessage: 'boom' }, want: ['failed'] },
@@ -112,7 +107,6 @@ function datum(overrides: Partial<SelectionOutcomeDatum> = {}): SelectionOutcome
 
 describe('SelectionOutcomeChart', () => {
   afterEach(() => {
-    cleanup();
     barProps.current = undefined;
   });
 

@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ORDERING_NOT_RECORDED_TITLE, ORDERING_PAST_SEASON_NOTICE } from '../ordering-board.constants';
 import { ANIME_SCHEDULE_ORDERING_EMPTY_MESSAGE } from '../../../../../shared/ordering/ui/AnimeScheduleOrdering/anime-schedule-ordering.constants';
@@ -38,6 +38,7 @@ function mockHook(overrides: Partial<HookReturn> = {}): HookReturn {
     scheduledCount: 0,
     hasInvalidWeekdayPlacements: false,
     readOnly: false,
+    isEditingLocked: overrides.readOnly ?? false,
     onDragOver: vi.fn(),
     duplicate: vi.fn(),
     removeCard: vi.fn(),
@@ -57,11 +58,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): HookReturn {
 }
 
 describe('OrderingBoard', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('shows the empty rail, the seven weekday columns and locked Reset and Apply without changes', () => {
     const hook = mockHook();
     render(<OrderingBoard onNavigate={vi.fn()} />);
@@ -345,9 +341,13 @@ describe('OrderingBoard', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Remove · An anime must stay on at least one day');
   });
 
-  it('locks every card action and the draft controls while an applied open season is read-only', () => {
+  it.each([
+    ['an applied open season is read-only', true],
+    ['Reset or Apply runs', false],
+  ])('locks every card action and the draft controls while %s', (_case, readOnly) => {
     mockHook({
-      readOnly: true,
+      readOnly,
+      isEditingLocked: true,
       columns: { Lunes: [card({ key: 'a#0', animeId: 'a', name: 'Anime A' })] },
       counts: { a: 2 },
       changeCount: 3,

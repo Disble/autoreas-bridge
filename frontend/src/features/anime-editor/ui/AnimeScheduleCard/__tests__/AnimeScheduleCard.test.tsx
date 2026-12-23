@@ -1,10 +1,8 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ANIME_SCHEDULE_SEASON_SKELETON_COUNT, ANIME_SCHEDULE_WEEK_LOADING_LABEL, ANIME_SCHEDULE_WEEK_SKELETON_COUNT } from '../anime-schedule-card.constants';
 import type { AnimeScheduleWeekView } from '../anime-schedule-card.types';
 import { AnimeScheduleCard } from '../AnimeScheduleCard';
-
-afterEach(cleanup);
 
 /** A read week: Lunes 3 of 3, Jueves not scheduled, Ver hoy painted without a place, Visto not scheduled. */
 const READY: AnimeScheduleWeekView = {

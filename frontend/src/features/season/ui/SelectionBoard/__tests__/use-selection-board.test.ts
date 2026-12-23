@@ -94,7 +94,6 @@ function created(id: string, animeId: string, grade: number): SeasonAnimeRow {
 describe('useSelectionBoard', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('exposes open/copy desktop actions sourced from the anime desktop-actions port', async () => {

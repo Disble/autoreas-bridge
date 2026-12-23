@@ -82,11 +82,17 @@ defineConfig(
         // One inherited bound covers both node and dom projects below.
         fileParallelism: true,
         maxWorkers: 2,
+        // Recycles a `vmThreads` worker (the dom project) once it holds this much memory: Node never
+        // frees the modules of a finished file. Measured 2026-12-23 with the coverage gate: 1GB took
+        // 131 s and peaked at 3.3 GB; the default (half the machine) took 157 s and 5.7 GB.
+        vmMemoryLimit: '1GB',
         projects: [
           {
             extends: true,
             test: {
               name: 'node',
+              // `vm*` pools break the ESLint-driven suites here (`Invalid URL`).
+              pool: 'threads',
               environment: 'node',
               include: nodeTestInclude
             }
@@ -95,6 +101,9 @@ defineConfig(
             extends: true,
             test: {
               name: 'dom',
+              // Sets jsdom up once per worker and still gives every file a fresh window. `forks`
+              // builds one per file, which took the coverage gate from 131 s to 230 s.
+              pool: 'vmThreads',
               environment: 'jsdom',
               // Only DOM suites load the Testing Library setup. Set at the root,
               // `extends: true` would hand it to the node project too, which

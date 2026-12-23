@@ -37,7 +37,7 @@ export function useEpisodeDurationsSection(options: Readonly<UseEpisodeDurations
 
   // 5. Derived State (useMemo)
   const isRunning = reanalysis.analysis.isRunning;
-  const reanalyzeButton = useMemo(() => toEpisodeReanalyzeButton(data.load, isRunning), [data.load, isRunning]);
+  const reanalyzeButton = useMemo(() => toEpisodeReanalyzeButton(data.load, isRunning, draft.isSaving), [data.load, draft.isSaving, isRunning]);
   const progress = useMemo(() => (reanalysis.analysis.isRunning ? toEpisodeReanalysisProgressView(reanalysis.analysis.progress) : undefined), [reanalysis.analysis]);
   const visibleRows = useMemo(() => data.rows.slice(0, listWindow.visibleCount), [data.rows, listWindow.visibleCount]);
   const visibleReviewRows = useMemo(() => reviewRows.slice(0, reviewWindow.visibleCount), [reviewRows, reviewWindow.visibleCount]);

@@ -1,13 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { LabeledCheckbox } from '../LabeledCheckbox';
 
 describe('LabeledCheckbox', () => {
-  afterEach(cleanup);
-
   it('renders a real checkbox with its label and reports selection changes on click', () => {
     const onChange = vi.fn();
     render(

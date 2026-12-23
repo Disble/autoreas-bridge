@@ -18,8 +18,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 # golangci-lint 2.12.2 cannot type-check a Go 1.27 standard library: it reports
-# `could not import math/rand/v2` and exits 7 with zero findings. 2.13.1 can.
-$golangciVersion = "v2.13.1"
+# `could not import math/rand/v2` and exits 7 with zero findings. 2.13.1 does
+# the same on Go 1.27.5; 2.16.0 can.
+$golangciVersion = "v2.16.0"
 $golangciModule = "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$golangciVersion"
 $root = Split-Path -Parent $PSScriptRoot
 $binDir = Join-Path $root ".tools/bin"

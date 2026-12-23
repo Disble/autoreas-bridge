@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { createBridgeQueryTestWrapper } from '../../../../../shared/query/test-support/bridge-query.test-support';
 
 /** Spy for the hook's export action. */
@@ -17,8 +17,6 @@ vi.mock('../use-backup-panel', () => ({
 }));
 
 import { BackupPanel } from '../BackupPanel';
-
-afterEach(cleanup);
 
 describe('BackupPanel', () => {
   it('renders an export button that fires onExport', () => {

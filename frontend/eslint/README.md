@@ -24,7 +24,7 @@ this repository decided for itself and no external preset knows about:
 |---|---|
 | `max-lines` (500) | The hard-fail half of the shared file-size policy. `tools/checkgofilesize/repository_policy_test.go` asserts the exact line. |
 | `no-restricted-imports` on `**/index` | ADR-011. The only automated barrel signal left in the repo. |
-| `no-restricted-syntax` (Vitest) | Mock hygiene and per-test timeout bans, proposed upstream and never adopted. |
+| `no-restricted-syntax` (Vitest) | Mock hygiene and per-test timeout bans, proposed upstream and never adopted, and the ban on `cleanup` and mock clears that `src/test/setup.ts` and Vitest already do. |
 
 The `react-doctor` plugin is registered there but its rules stay **off**: the
 CLI pass is the governance run, and enabling the same rules in the
@@ -54,7 +54,14 @@ deleted, and are worth naming so they are not restored from memory:
 ## Commands
 
 ```bash
-bun --cwd="frontend" run lint          # the small local pass
+bun --cwd="frontend" run lint          # bun lint --no-script . over eslint.config.js
 bun --cwd="frontend" run doctor:react  # the react-doctor governance pass
-bun --cwd="frontend" run validate      # lint + typecheck
+bun --cwd="frontend" run validate      # lint + typecheck (bun check)
 ```
+
+`run lint` and `run typecheck` are the Bun 1.5 native entrypoints; the ESLint 9
+flat config and the pinned ESLint/TypeScript 6 packages stay in place for the
+`dharness` staged gate. Measured 2026-12-21 on Windows with Bun 1.5.0, medians of
+three interleaved runs: lint 6345 ms (ESLint 9.39.5) → 630 ms and typecheck
+10918 ms (tsc 6.0.2) → 443 ms (TypeScript 7.1.2), with byte-identical lint
+stdout (exit 1, 2313 pre-existing errors) and passing types.

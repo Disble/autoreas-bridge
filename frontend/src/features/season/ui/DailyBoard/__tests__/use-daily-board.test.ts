@@ -68,7 +68,6 @@ function createdRow(id: string, animeId: string, section: string): SeasonAnimeRo
 describe('useDailyBoard', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('reads the open season rows on mount, grouping them with episodes and covers, never the snapshot', async () => {

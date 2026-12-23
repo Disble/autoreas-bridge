@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { waitFor } from './wait-for.test-support';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AnimeEditorSource } from '../../../../../shared/contracts/anime-editor-source.types';
 import type { AnimeEditorRecord } from '../../../../../shared/contracts/anime.types';
 import type { EpisodeCommandsSource } from '../../../../../shared/contracts/episodes.types';
@@ -29,10 +29,6 @@ vi.mock('../../../../../shared/query/bridge-runtime/bridge-runtime.constants', a
     return episodesPort.current;
   },
 }));
-
-beforeEach(() => {
-  Object.values(toastMock).forEach((mock) => mock.mockClear());
-});
 
 /** One fake serving the shell pickers, the anime module's Editor port and the episodes module's restore and repeat. */
 type FakeEditorSources = PickerSource & AnimeEditorSource & Pick<EpisodeCommandsSource, 'restoreAnime' | 'repeatAnime'>;
@@ -352,6 +348,108 @@ describe('applied/undo state (D9)', () => {
   });
 });
 
+/** Every call that changes the open record: its name, its binding and how the hook runs it. */
+const RECORD_CALLS = [
+  ['save', 'saveAnimeEditor', (api: ReturnType<typeof useAnimeEditorRecord>) => api.onSave()],
+  ['deactivate', 'deactivateAnime', (api: ReturnType<typeof useAnimeEditorRecord>) => api.onDeactivate()],
+  ['restore', 'restoreAnime', (api: ReturnType<typeof useAnimeEditorRecord>) => api.onRestore()],
+  ['repeat', 'repeatAnime', (api: ReturnType<typeof useAnimeEditorRecord>) => api.onRepeat()],
+] as const;
+
+describe('editor record late answers', () => {
+  /** What the backend holds for anime-1 once a call succeeded. */
+  const stored = record({ modifiedAt: 200, frequent: { ...record().frequent, name: 'Bleach TYBW', progress: 0 } });
+
+  /**
+   * Opens anime-1, presses one call and leaves it running.
+   * @param binding The call's binding.
+   * @param run How the hook runs the call.
+   * @returns The hook render, its source and the running call's `answer` and `fail`.
+   */
+  async function press(binding: (typeof RECORD_CALLS)[number][1], run: (typeof RECORD_CALLS)[number][2]) {
+    let answer: (value: unknown) => void = () => undefined;
+    let fail: (reason: unknown) => void = () => undefined;
+    const getAnimeEditorRecord = vi.fn((animeId: string) => Promise.resolve({ outcome: 'applied', message: 'ok', record: record({ animeId }) }));
+    const source = createSource({ getAnimeEditorRecord, [binding]: vi.fn(() => new Promise((resolve, reject) => { answer = resolve; fail = reject; })) } as unknown as Partial<FakeEditorSources>);
+    const rendered = renderRecord(source, 'anime-1');
+    await waitFor(() => expect(rendered.result.current.selectedRecord?.animeId).toBe('anime-1'));
+    act(() => rendered.result.current.onDraftChange('name', 'Bleach TYBW'));
+    act(() => { void run(rendered.result.current); });
+    return { ...rendered, getAnimeEditorRecord, answer: (value: unknown) => answer(value), fail: (reason: unknown) => fail(reason) };
+  }
+
+  describe.each(RECORD_CALLS)('%s', (_label, binding, run) => {
+    it.each(['answers', 'fails'] as const)('leaves the next anime alone when it %s after that anime opened', async (ending) => {
+      const { result, rerender, getAnimeEditorRecord, answer, fail } = await press(binding, run);
+      rerender({ selectedAnimeId: 'anime-2' });
+      await waitFor(() => expect(result.current.selectedRecord?.animeId).toBe('anime-2'));
+
+      await act(async () => {
+        if (ending === 'fails') fail(new Error('database is locked'));
+        else answer({ outcome: 'applied', status: 'ok', message: 'ok', record: stored });
+        await flush();
+      });
+
+      expect(result.current.isSaving).toBe(false);
+      expect(result.current.selectedRecord?.animeId).toBe('anime-2');
+      expect(result.current.isDirty).toBe(false);
+      expect(getAnimeEditorRecord).toHaveBeenCalledTimes(2);
+
+      // A later reload of that anime starts from its own record, not from the late call's draft.
+      getAnimeEditorRecord.mockResolvedValue({ outcome: 'applied', message: 'ok', record: { ...stored, animeId: 'anime-2' } });
+      await act(async () => { await result.current.loadRecord('anime-2'); });
+      await waitFor(() => expect(result.current.draft.progress).toBe('0'));
+      expect(result.current.isDirty).toBe(false);
+    });
+
+    it('keeps what was typed while it ran and takes the other fields from the new record', async () => {
+      const { result, getAnimeEditorRecord, answer } = await press(binding, run);
+      act(() => result.current.onDraftChange('page', 'https://example.test/typed'));
+      getAnimeEditorRecord.mockResolvedValue({ outcome: 'applied', message: 'ok', record: stored });
+
+      act(() => answer({ outcome: 'applied', status: 'ok', message: 'ok', record: stored }));
+
+      await waitFor(() => expect(result.current.selectedRecord?.modifiedAt).toBe(200));
+      expect(result.current.draft).toMatchObject({ page: 'https://example.test/typed', progress: '0' });
+      expect(result.current.isDirty).toBe(true);
+
+      // The next reload takes every field from its own record.
+      getAnimeEditorRecord.mockResolvedValue({ outcome: 'applied', message: 'ok', record: { ...stored, frequent: { ...stored.frequent, progress: 5 } } });
+      await act(async () => { await result.current.loadRecord('anime-1'); });
+      await waitFor(() => expect(result.current.draft.progress).toBe('5'));
+    });
+
+    it('takes the new record, plus what was typed since, when its anime was reopened before it answered', async () => {
+      const { result, rerender, getAnimeEditorRecord, answer } = await press(binding, run);
+      rerender({ selectedAnimeId: 'anime-2' });
+      await waitFor(() => expect(result.current.selectedRecord?.animeId).toBe('anime-2'));
+      rerender({ selectedAnimeId: 'anime-1' });
+      await waitFor(() => expect(result.current.selectedRecord?.animeId).toBe('anime-1'));
+      expect(result.current.draft.name).toBe('Bleach');
+      act(() => result.current.onDraftChange('page', 'https://example.test/typed'));
+      getAnimeEditorRecord.mockResolvedValue({ outcome: 'applied', message: 'ok', record: stored });
+
+      act(() => answer({ outcome: 'applied', status: 'ok', message: 'ok', record: stored }));
+
+      await waitFor(() => expect(result.current.selectedRecord?.modifiedAt).toBe(200));
+      expect(result.current.draft).toMatchObject({ name: 'Bleach TYBW', page: 'https://example.test/typed', progress: '0' });
+    });
+  });
+
+  it('does not carry typing into the next anime when it opens while a restored one reloads', async () => {
+    const { result, rerender, getAnimeEditorRecord, answer } = await press('restoreAnime', (api) => api.onRestore());
+    act(() => result.current.onDraftChange('page', 'https://example.test/typed'));
+    getAnimeEditorRecord.mockReturnValueOnce(new Promise(() => undefined));
+    act(() => answer({ status: 'ok' }));
+    await waitFor(() => expect(getAnimeEditorRecord).toHaveBeenCalledTimes(2));
+
+    rerender({ selectedAnimeId: 'anime-2' });
+
+    await waitFor(() => expect(result.current.selectedRecord?.animeId).toBe('anime-2'));
+    expect(result.current.isDirty).toBe(false);
+  });
+});
+
 describe('editor record saves anime data only', () => {
   /** Authority fixture whose draft starts clean. */
   const selectedRecord = record();
@@ -386,12 +484,7 @@ describe('editor record saves anime data only', () => {
     expect(result.current).not.toHaveProperty('onEpisodeEditsChange');
   });
 
-  it.each([
-    ['save', 'saveAnimeEditor', (api: ReturnType<typeof useAnimeEditorRecord>) => api.onSave()],
-    ['deactivate', 'deactivateAnime', (api: ReturnType<typeof useAnimeEditorRecord>) => api.onDeactivate()],
-    ['restore', 'restoreAnime', (api: ReturnType<typeof useAnimeEditorRecord>) => api.onRestore()],
-    ['repeat', 'repeatAnime', (api: ReturnType<typeof useAnimeEditorRecord>) => api.onRepeat()],
-  ] as const)('a %s binding that never settles stops the busy state with an error outcome', async (_label, binding, run) => {
+  it.each(RECORD_CALLS)('a %s binding that never settles stops the busy state with an error outcome', async (_label, binding, run) => {
     const source = createSource({
       getAnimeEditorRecord: vi.fn().mockResolvedValue({ outcome: 'applied', record: selectedRecord }),
       [binding]: vi.fn().mockReturnValue(new Promise(() => undefined)),

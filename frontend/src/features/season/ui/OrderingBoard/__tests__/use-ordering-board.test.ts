@@ -11,7 +11,6 @@ describe('useOrderingBoard', () => {
   afterEach(() => {
     resetSeasonStore();
     vi.useRealTimers();
-    vi.clearAllMocks();
   });
 
   it('loads the board into rail + weekday columns on mount', async () => {
@@ -263,6 +262,41 @@ describe('useOrderingBoard', () => {
     expect(vi.mocked(source.fetchOrderingBoard!).mock.calls.length).toBe(readsBefore + 1);
   });
 
+  it.each(['onReset', 'onApply'] as const)('locks editing while %s runs, so its reload drops no late edit', async (command) => {
+    let answerSave: (value: string) => void = () => undefined;
+    const saveOrderingDraft = vi.fn(() => new Promise<string>((resolve) => { answerSave = resolve; }));
+    let answerReload: (value: OrderingBoard) => void = () => undefined;
+    const board: OrderingBoard = { rail: [], grid: [card({ animeId: 'g', dia: 'Lunes', orden: 1 })] };
+    const fetchOrderingBoard = vi.fn().mockResolvedValueOnce(board).mockReturnValueOnce(new Promise<OrderingBoard>((resolve) => { answerReload = resolve; }));
+    const { result } = renderOrderingBoard(createSource(board, { saveOrderingDraft, fetchOrderingBoard }));
+    await waitFor(() => expect(result.current.columns['Lunes']).toHaveLength(1));
+    expect(result.current.isEditingLocked).toBe(false);
+
+    act(() => { void result.current[command](); });
+
+    expect(result.current.isEditingLocked).toBe(true);
+    expect(result.current.readOnly).toBe(false);
+    await waitFor(() => expect(saveOrderingDraft).toHaveBeenCalledTimes(1));
+    act(() => answerSave('ok'));
+    await waitFor(() => expect(fetchOrderingBoard).toHaveBeenCalledTimes(2));
+    expect(result.current.isEditingLocked).toBe(true);
+    act(() => answerReload({ rail: [], grid: [card({ animeId: 'g', dia: 'Martes', orden: 1 })] }));
+    await waitFor(() => expect(result.current.isEditingLocked).toBe(false));
+    expect(result.current.columns['Martes']).toHaveLength(1);
+  });
+
+  it('unlocks editing after a failed apply save, and stays locked on a read-only board', async () => {
+    const source = createSource({ rail: [card({ animeId: 'g' })], grid: [] }, { saveOrderingDraft: vi.fn().mockRejectedValue(new Error('disk full')) });
+    const { result } = renderOrderingBoard(source);
+    await waitFor(() => expect(result.current.rail).toHaveLength(1));
+    await act(async () => { await expect(result.current.onApply()).rejects.toThrow('disk full'); });
+    expect(result.current.isEditingLocked).toBe(false);
+
+    const applied = renderOrderingBoard(createSource({ rail: [], grid: [], appliedAt: 1_700_000_000_000 }));
+    await waitFor(() => expect(applied.result.current.readOnly).toBe(true));
+    expect(applied.result.current.isEditingLocked).toBe(true);
+  });
+
   it('clears the season banner once an apply succeeds', async () => {
     setSeasonStoreState({ errorMessage: 'previous failure' });
     const source = createSource({ rail: [], grid: [card({ animeId: 'g', dia: 'Lunes', orden: 1 })] });
@@ -457,7 +491,6 @@ describe('useOrderingBoard reopen', () => {
   afterEach(() => {
     resetSeasonStore();
     vi.useRealTimers();
-    vi.clearAllMocks();
   });
 
   it('never autosaves after reopen when an edit landed during the apply reload', async () => {

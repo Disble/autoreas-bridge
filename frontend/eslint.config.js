@@ -160,6 +160,21 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
+        // src/test/setup.ts unmounts after every test and Vitest's `clearMocks`
+        // default clears every mock before one. Both stay legal inside a test,
+        // and so does a hook that unmounts before it restores timers or stores.
+        {
+          selector:
+            "CallExpression[callee.name='afterEach'][arguments.0.name='cleanup'], CallExpression[callee.name='afterEach'] > ArrowFunctionExpression > CallExpression.body[callee.name='cleanup'], CallExpression[callee.name='afterEach'] > ArrowFunctionExpression > BlockStatement[body.length=1] > ExpressionStatement > CallExpression[callee.name='cleanup']",
+          message:
+            'Redundant cleanup: src/test/setup.ts already unmounts after every test. Delete this hook.',
+        },
+        {
+          selector:
+            'CallExpression[callee.name=/^(before|after)Each$/] CallExpression[callee.property.name=/^(clearAllMocks|mockClear)$/]',
+          message:
+            'Redundant mock clear: Vitest clears every mock before each test (clearMocks defaults to true). Delete this call.',
+        },
         {
           selector:
             "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/][arguments.0.value=/^[^./]/] > :function[params.length>0]",
