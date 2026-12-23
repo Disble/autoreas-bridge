@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../app-notification.helpers', () => ({
   renderAppNotificationToast: vi.fn(),
@@ -25,10 +25,6 @@ import { useAppToastController } from '../use-app-toast-controller';
  * is the ledger bookkeeping those two cannot see.
  */
 describe('useAppToastController', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('ignores a remove for a key it never tracked, by either kind', () => {
     const { result } = renderHook(() => useAppToastController());
 

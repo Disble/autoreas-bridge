@@ -1,13 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { LookupCandidateRow } from '../LookupCandidateRow';
 
 describe('LookupCandidateRow', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it.each([
     { subtitle: 'JKAnime · https://jkanime.net/ao-ashi/', lines: 2 },
     { subtitle: '', lines: 1 },

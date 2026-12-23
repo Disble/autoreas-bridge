@@ -1,10 +1,8 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationPage, NotificationRow } from '../../../../../shared/contracts/notification-center.types';
 import { NotificationCenterPanel } from '../NotificationCenterPanel';
 import { createCenterSource, notificationsQueryWrapper } from './notification-center.test-support';
-
-afterEach(cleanup);
 
 /**
  * Builds one master-list row.

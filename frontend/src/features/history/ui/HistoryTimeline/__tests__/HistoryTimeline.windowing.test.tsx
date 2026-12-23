@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { WatchHistoryEntry, WatchHistoryPage } from '../../../../../shared/contracts/anime.types';
 
 /** Mirrors the backend's default keyset page size (`defaultPageLimit`, `internal/watchhistory/store_page.go`). */
@@ -49,8 +49,6 @@ vi.mock('../../../../../infrastructure/bridge-runtime-source/anime-source.helper
 
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
 import { HistoryTimeline } from '../HistoryTimeline';
-
-afterEach(cleanup);
 
 /**
  * Counts watch-history rows in the DOM, each a ListBox option. A selector, not `getAllByRole`: the

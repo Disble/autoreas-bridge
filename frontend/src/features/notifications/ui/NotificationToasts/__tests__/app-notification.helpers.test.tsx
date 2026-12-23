@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { AppNotification } from '../../../../../shared/contracts/app-notification.types';
 
 vi.mock('../app-toast-queue', () => ({
@@ -23,8 +23,6 @@ vi.mock('@heroui/react', () => ({
 
 import { renderAppNotificationToast, renderAppToastContent } from '../app-notification.helpers';
 import { appToastQueue } from '../app-toast-queue';
-
-afterEach(cleanup);
 
 describe('renderAppNotificationToast', () => {
   it('adds the notification to the app-owned queue carrying every action, not just the first', () => {

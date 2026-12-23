@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BackupImportPreviewDTO, BackupImportResultDTO } from '../../../../../shared/contracts/backup.types';
 import type { BackupImportPhase } from '../backup-import-section.types';
@@ -58,7 +58,6 @@ const baseFailedResult: BackupImportResultDTO = {
 };
 
 afterEach(() => {
-  cleanup();
   Object.assign(hookState, { phase: 'idle', preview: null, result: null, errorMessage: null });
 });
 

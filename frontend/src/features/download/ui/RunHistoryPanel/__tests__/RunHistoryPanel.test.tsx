@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { DownloadRunView } from '../../../../../shared/contracts/download.types';
 import { RunHistoryPanel } from '../RunHistoryPanel';
 import { toRunHistoryPanelViewModel } from '../run-history-panel.helpers';
@@ -78,10 +78,6 @@ function mockPanel(runs: readonly DownloadRunView[], { selectedRunId, story = { 
   render(<RunHistoryPanel />, { wrapper: atRoute() });
   return actions;
 }
-
-afterEach(() => {
-  cleanup();
-});
 
 describe('RunHistoryPanel states', () => {
   it('renders a loading skeleton and no runs while the status is "loading"', () => {

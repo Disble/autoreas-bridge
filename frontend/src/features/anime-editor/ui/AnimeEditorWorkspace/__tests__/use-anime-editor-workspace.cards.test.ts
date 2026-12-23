@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { waitFor } from './wait-for.test-support';
 import { createElement } from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { EpisodeDurationRuntimeSource } from '../../../../../shared/contracts/episode-durations.types';
 import type { AnimeEditorRecord, AnimeEditorScheduleBoard } from '../../../../../shared/contracts/anime.types';
 import { EPISODE_DURATIONS_RELOAD_DELAY_MS } from '../../EpisodeDurationsSection/episode-durations-section.constants';
@@ -21,10 +21,6 @@ vi.mock('../../EpisodeDurationsSection/episode-durations-section.constants', asy
   /** No settle wait: the card reads on the next task. */
   EPISODE_DURATIONS_RELOAD_DELAY_MS: 0,
 }));
-
-beforeEach(() => {
-  Object.values(toastMock).forEach((mock) => mock.mockClear());
-});
 
 /** Router context the hook needs, since it reads and writes navigation state. */
 const wrapper = ({ children }: Readonly<{ children: React.ReactNode }>) => createElement(MemoryRouter, undefined, children);
@@ -180,7 +176,9 @@ describe('useAnimeEditorWorkspace Schedule card reads', () => {
   ])('ignores the board read of the previous anime when it $settle after the new one', async ({ late }) => {
     const first = deferred();
     const { result } = await loadHook(undefined, (source) => {
-      source.getAnimeEditorScheduleBoard.mockImplementation((animeId: string) => (animeId === 'anime-1' ? first.promise : Promise.resolve(boardAnswer('anime-2', 'Martes'))));
+      vi.when(source.getAnimeEditorScheduleBoard)
+        .calledWith('anime-1').thenReturn(first.promise)
+        .calledWith('anime-2').thenResolve(boardAnswer('anime-2', 'Martes'));
     });
     expect(result.current.scheduleWeek.status).toBe('loading');
 
@@ -195,7 +193,9 @@ describe('useAnimeEditorWorkspace Schedule card reads', () => {
     const { result, source } = await loadHook();
     await waitFor(() => expect(result.current.scheduleWeek.status).toBe('ready'));
     const opening = deferred();
-    source.getAnimeEditorScheduleBoard.mockImplementation((animeId: string) => (animeId === 'anime-1' ? opening.promise : Promise.resolve(boardAnswer('anime-2', 'Martes'))));
+    vi.when(source.getAnimeEditorScheduleBoard)
+      .calledWith('anime-1').thenReturn(opening.promise)
+      .calledWith('anime-2').thenResolve(boardAnswer('anime-2', 'Martes'));
 
     let open: Promise<void> | undefined;
     act(() => { open = result.current.onOpenSchedule(); });

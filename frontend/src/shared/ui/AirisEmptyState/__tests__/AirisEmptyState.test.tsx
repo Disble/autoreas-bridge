@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { AirisEmptyState } from '../AirisEmptyState';
 import {
   AIRIS_ARTWORK_CLASS,
@@ -9,11 +9,6 @@ import {
   AIRIS_SPLIT_CLASS,
   AIRIS_WAITING_ARTWORK_CLASS,
 } from '../airis-empty-state.constants';
-
-/** Removes rendered empty-state DOM after each scenario. */
-afterEach(() => {
-  cleanup();
-});
 
 describe('AirisEmptyState', () => {
   it('renders a decorative 512px eager image and invokes the supplied action', () => {

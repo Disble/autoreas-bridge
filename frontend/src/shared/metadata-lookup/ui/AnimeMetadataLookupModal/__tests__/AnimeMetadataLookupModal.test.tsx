@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { AnimeMetadataCandidate } from '../../../metadata-lookup.types';
 import { AnimeMetadataLookupModal } from '../AnimeMetadataLookupModal';
@@ -88,10 +88,6 @@ function typeQuery(value: string): void {
 }
 
 describe('AnimeMetadataLookupModal', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
 
   describe('the Fetch metadata trigger', () => {
     it('is disabled while Name is empty', () => {

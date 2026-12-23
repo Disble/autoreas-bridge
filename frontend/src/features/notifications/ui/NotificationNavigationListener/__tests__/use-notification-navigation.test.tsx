@@ -1,10 +1,8 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationPushSource } from '../../../../../shared/contracts/notification-push.types';
 import { NotificationNavigationListener } from '../NotificationNavigationListener';
-
-afterEach(cleanup);
 
 /**
  * A `NotificationPushSource` stub whose navigate stream a test drives by hand,

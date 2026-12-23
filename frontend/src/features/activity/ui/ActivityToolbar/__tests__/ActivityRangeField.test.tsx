@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { createInitialFilters, toCalendarBounds } from '../../../feed/activity-feed-filters.helpers';
 import type { ActivityFeedFilters, ActivityRange } from '../../../feed/activity-feed.types';
 import { ActivityRangeField } from '../ActivityRangeField';
@@ -76,8 +76,6 @@ function expectedRange(lastDay: number): ActivityRange {
 }
 
 describe('ActivityRangeField', () => {
-  afterEach(cleanup);
-
   it('enables Apply on a first day picked by keyboard, and ends the range with a mouse click', async () => {
     const onRangeChange = vi.fn();
     render(<Harness onRangeChange={onRangeChange} />);
@@ -147,8 +145,6 @@ describe('toKeyPressedDay', () => {
 });
 
 describe('ActivityRangeField pickable days', () => {
-  afterEach(cleanup);
-
   it('disables the days after today and before the 90-day window', async () => {
     render(<Harness onRangeChange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /^Time range, / }));

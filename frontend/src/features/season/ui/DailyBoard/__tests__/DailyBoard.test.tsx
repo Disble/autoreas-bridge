@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { SeasonAnimeRow } from '../../../../../shared/contracts/season.types';
 import { DailyBoard } from '../DailyBoard';
@@ -76,11 +76,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): HookReturn {
 }
 
 describe('DailyBoard', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
 
   // The real checkbox rendering + click → selection wiring is covered by the
   // integration test in DailyBoard.checkbox.test.tsx (real hook, real Checkbox).

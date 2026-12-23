@@ -13,7 +13,10 @@ describe('toEpisodeScheduleRows', () => {
   });
 
   it('reads covers through the anime module and the open season through the season module by default', async () => {
-    const getAnimeCover = vi.spyOn(BRIDGE_ANIME_SOURCE, 'getAnimeCover').mockImplementation((id) => Promise.resolve(id === 'a1' ? { source: 'cover', dataUrl: 'data:image/png;base64,AA' } : { source: 'placeholder' }));
+    const getAnimeCover = vi.spyOn(BRIDGE_ANIME_SOURCE, 'getAnimeCover');
+    vi.when(getAnimeCover)
+      .calledWith('a1').thenResolve({ source: 'cover', dataUrl: 'data:image/png;base64,AA' })
+      .calledWith('a2').thenResolve({ source: 'placeholder' });
     const readSeason = vi.spyOn(BRIDGE_SEASON_SOURCE, 'readSeason').mockResolvedValue(null);
     const source = createEpisodeScheduleSource();
 

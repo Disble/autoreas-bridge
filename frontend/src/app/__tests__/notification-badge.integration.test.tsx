@@ -1,13 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { NotificationsNavBadge } from '../../features/navigation/NotificationsNavBadge/NotificationsNavBadge';
 import type { NotificationPage } from '../../shared/contracts/notification-center.types';
 import type { NotificationCenterPanelProps } from '../../features/notifications/ui/NotificationCenterPanel/notification-center-panel.types';
 import { NotificationCenterPanel } from '../../features/notifications/ui/NotificationCenterPanel/NotificationCenterPanel';
 import { createModulesTestWrapper } from '../../shared/query/test-support/bridge-modules.test-support';
 import { status } from '../../shared/query/test-support/readiness-source.test-support';
-
-afterEach(cleanup);
 
 /**
  * The shape this test injects, derived from the panel's own prop rather than

@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { AnimeMetadataCandidate } from '../../../metadata-lookup.types';
 import { AnimeMetadataLookupCandidate } from '../AnimeMetadataLookupCandidate';
@@ -15,10 +15,6 @@ function candidate(overrides: Partial<AnimeMetadataCandidate> = {}): AnimeMetada
 }
 
 describe('AnimeMetadataLookupCandidate', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('renders the cover image and joins format, year and score with a middot when all are known', () => {
     const { container } = render(
       <AnimeMetadataLookupCandidate

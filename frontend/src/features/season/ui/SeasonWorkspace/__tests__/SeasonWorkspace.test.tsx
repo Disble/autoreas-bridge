@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SeasonWorkspace } from '../SeasonWorkspace';
 import { useSeasonWorkspace } from '../use-season-workspace';
@@ -89,11 +89,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): void {
 }
 
 describe('SeasonWorkspace', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('renders the empty state with the suggested name prefilled and creates the season with it', () => {
     const onCreateSeason = vi.fn();
     mockHook({ onCreateSeason });

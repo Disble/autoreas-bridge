@@ -39,7 +39,6 @@ function renderBesideSeasonRoute(animeId: string, source: SeasonQuerySource) {
 describe('useSeasonRateAction', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('loads candidates once and resolves the matching candidate while the season is open', async () => {

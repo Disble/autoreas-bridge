@@ -1,9 +1,7 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { NotificationDetailShowAllLink } from '../NotificationDetailShowAllLink';
-
-afterEach(cleanup);
 
 /** Renders the link inside a router that reports which route it landed on, so navigation is observed rather than mocked. */
 function renderWithRouter() {

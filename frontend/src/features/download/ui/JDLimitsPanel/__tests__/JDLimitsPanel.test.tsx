@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { JDLimitsPanel } from '../JDLimitsPanel';
 import { useJDLimitsPanel } from '../use-jdlimits-panel';
@@ -27,8 +27,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): HookReturn {
   mockedHook.mockReturnValue(value);
   return value;
 }
-
-afterEach(cleanup);
 
 describe('JDLimitsPanel', () => {
   it('renders a skeleton while the setting loads', () => {

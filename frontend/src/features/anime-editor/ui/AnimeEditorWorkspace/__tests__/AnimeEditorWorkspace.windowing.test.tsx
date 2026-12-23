@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 /**
  * Mock source the editor workspace receives through the vi.mock factory.
@@ -56,8 +56,6 @@ import { createEmptyEpisodeDurationSource, createEpisodesReadyWrapper } from './
 
 /** The Episodes section's in-memory source, so no render waits on a Wails binding. */
 const episodeSource = createEmptyEpisodeDurationSource();
-
-afterEach(cleanup);
 
 /** Counts the rendered list rows for the progressive-list assertions. */
 function countRows() {

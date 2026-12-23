@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { IntakeHealthChart } from '../IntakeHealthChart';
 import type { OverviewPanelViewModel } from '../overview-panel.types';
@@ -66,11 +66,6 @@ function renderPanel(onNavigate = vi.fn()) {
 const EMPTY_TITLE = 'This season has no animes yet';
 
 describe('OverviewPanel', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('renders an open season with its KPIs, four charts and the selection outcome, without the funnel', () => {
     mockHook();
     renderPanel();

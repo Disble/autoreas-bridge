@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type {
   EpisodeDurationRow,
   EpisodeDurationRuntimeSource,
@@ -24,8 +24,6 @@ vi.mock('../episode-durations-section.constants', async (importOriginal) => ({
   /** No settle wait: the card reads on the next task. */
   EPISODE_DURATIONS_RELOAD_DELAY_MS: 0,
 }));
-
-afterEach(cleanup);
 
 /**
  * Builds one measured row.

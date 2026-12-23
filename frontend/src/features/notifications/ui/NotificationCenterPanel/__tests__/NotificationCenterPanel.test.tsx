@@ -1,12 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NotificationCenterSource, NotificationListRequest, NotificationPage } from '../../../../../shared/contracts/notification-center.types';
 import { NOTIFICATION_FILTER_DEBOUNCE_MS } from '../../NotificationFilterBar/use-notification-filters';
 import { NOTIFICATION_TABLE_SKELETON_ROW_COUNT } from '../../NotificationTable/notification-table.constants';
 import { NotificationCenterPanel } from '../NotificationCenterPanel';
 import { createCenterSource, notificationsQueryWrapper } from './notification-center.test-support';
-
-afterEach(cleanup);
 
 /**
  * A fake source whose list answers `page`.

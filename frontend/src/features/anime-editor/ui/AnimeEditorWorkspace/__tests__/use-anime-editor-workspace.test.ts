@@ -2,7 +2,7 @@ import { act, fireEvent, renderHook } from '@testing-library/react';
 import { waitFor } from './wait-for.test-support';
 import { createElement } from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AnimeEditorRecord, AnimeEditorSaveResult } from '../../../../../shared/contracts/anime.types';
 import { createBridgeError } from '../../../../../shared/query/bridge-error/bridge-error.helpers';
 import { useAnimeEditorWorkspace } from '../use-anime-editor-workspace';
@@ -20,10 +20,6 @@ vi.mock('../../EpisodeDurationsSection/episode-durations-section.constants', asy
 }));
 
 vi.mock('@heroui/react', () => ({ toast: toastMock }));
-
-beforeEach(() => {
-  Object.values(toastMock).forEach((mock) => mock.mockClear());
-});
 
 /** The Episodes section's in-memory source, so no render waits on a Wails binding. */
 const episodeSource = createEmptyEpisodeDurationSource();

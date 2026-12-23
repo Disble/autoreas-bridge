@@ -83,7 +83,6 @@ function menuItemNames(menu: HTMLElement): readonly (string | undefined)[] {
 describe('IntakeRow', () => {
   afterEach(() => {
     cleanup();
-    vi.clearAllMocks();
     vi.useRealTimers();
   });
 

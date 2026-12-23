@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { createBridgeError } from '../../../../../shared/query/bridge-error/bridge-error.helpers';
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
 import { status } from '../../../../../shared/query/test-support/readiness-source.test-support';
@@ -34,8 +34,6 @@ function renderPanel(source: ConnectedDevicesSource, devices = status('devices',
 const loadingStatus = () => screen.queryByRole('status', { name: 'Loading connected devices...' });
 
 describe('ConnectedDevicesPanel', () => {
-  afterEach(cleanup);
-
   it('renders connected devices with an unpair action', async () => {
     renderPanel({ getConnectedDevices: vi.fn().mockResolvedValue([GALAXY_TAB]), unpairDevice: vi.fn() });
 

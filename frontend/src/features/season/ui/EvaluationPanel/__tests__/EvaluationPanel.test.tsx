@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { RateAnimeModalProps } from '../../RateAnimeModal/rate-anime-modal.types';
 import { EvaluationPanel } from '../EvaluationPanel';
@@ -61,11 +61,6 @@ function getRow(name: string): HTMLElement {
 }
 
 describe('EvaluationPanel', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('shows a skeleton and no rows or empty state while loading', () => {
     mockHook([evalRow()], { view: { kind: 'loading' } });
     render(<EvaluationPanel onNavigate={vi.fn()} />);
@@ -159,7 +154,6 @@ describe('EvaluationPanel', () => {
       expect.stringContaining('Graded'),
     ]);
   });
-
 
   it.each([
     { ungradedCount: 1, shown: true },

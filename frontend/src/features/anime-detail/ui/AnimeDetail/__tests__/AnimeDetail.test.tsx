@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 /** Stands in for the anime-detail hook so this suite asserts rendering only. */
 const useAnimeDetailMock = vi.fn();
@@ -101,10 +101,6 @@ function follows(earlier: Element, later: Element): boolean {
 }
 
 describe('AnimeDetail', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('announces loading in a named status region shaped like the resolved view', () => {
     useAnimeDetailMock.mockReturnValue({
       loadState: 'loading',

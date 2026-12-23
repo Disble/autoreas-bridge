@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { SeasonAnimeRow } from '../../../../../shared/contracts/season.types';
 import { IntakePanel } from '../IntakePanel';
 import { useIntakePanel } from '../use-intake-panel';
@@ -31,8 +31,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): HookReturn {
 }
 
 describe('IntakePanel empty state', () => {
-  afterEach(() => { cleanup(); vi.clearAllMocks(); });
-
   it('shows only a row-shaped loading skeleton while rows are unavailable', () => {
     mockHook({ asyncView: { kind: 'loading' }, editableRows: [row()] });
     render(<IntakePanel />, { wrapper: seasonQueryWrapper() });
@@ -104,8 +102,6 @@ function renderDiscardedPanel(overrides: Partial<Record<keyof HookReturn, unknow
 }
 
 describe('IntakePanel discarded view', () => {
-  afterEach(() => { cleanup(); vi.clearAllMocks(); });
-
   it('shows no view toggle while nothing is discarded', () => {
     renderDiscardedPanel();
 
@@ -181,8 +177,6 @@ function renderTwoRows(shape: Parameters<typeof seasonRow>[0]): HookReturn {
 }
 
 describe('IntakePanel row actions', () => {
-  afterEach(() => { cleanup(); vi.clearAllMocks(); });
-
   it('picks the folder and toggles the selection of the row whose controls were pressed', () => {
     const hook = renderTwoRows(CREATABLE);
     fireEvent.click(screen.getByRole('button', { name: 'Set download folder for Second' }));

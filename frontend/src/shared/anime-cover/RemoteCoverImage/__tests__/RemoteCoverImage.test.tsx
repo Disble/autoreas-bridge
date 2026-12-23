@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
 import { RemoteCoverImage } from '../RemoteCoverImage';
 
@@ -7,8 +7,6 @@ import { RemoteCoverImage } from '../RemoteCoverImage';
 const FALLBACK = <span data-testid="cover-fallback" />;
 
 describe('RemoteCoverImage', () => {
-  afterEach(cleanup);
-
   it('renders the source as a decorative image, not the fallback', () => {
     render(<RemoteCoverImage data-testid="cover" fallback={FALLBACK} src="https://cdn.example/a.jpg" />);
 

@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { SoloAnimeDownloadPanel } from '../SoloAnimeDownloadPanel';
 import { useSoloAnimeDownloadPanel } from '../use-solo-anime-download-panel';
 
@@ -42,8 +42,6 @@ function mockHook(overrides: Partial<ReturnType<typeof useSoloAnimeDownloadPanel
 }
 
 describe('SoloAnimeDownloadPanel', () => {
-  afterEach(() => cleanup());
-
   it('renders the resolved rail: unmarked ready rows, counted tabs that switch, and a growing scroll', () => {
     const onFilterChange = vi.fn();
     const onScroll = vi.fn();

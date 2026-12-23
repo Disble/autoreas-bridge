@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CatalogPanelState } from '../catalog-panel.types';
 import { createCatalogItem, createCatalogState } from './catalog-panel.test-support';
 
@@ -39,8 +39,6 @@ function renderPanel(overrides: Partial<CatalogPanelState> = {}): CatalogPanelSt
 function queryResults(): HTMLElement | null {
   return screen.queryByRole('list', { name: 'Anime catalog' });
 }
-
-afterEach(cleanup);
 
 describe('CatalogPanel header and chrome', () => {
   it('titles the catalog and creates an anime from the header', () => {

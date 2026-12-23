@@ -42,7 +42,6 @@ function createSource(overrides: Partial<SeasonSource> = {}): SeasonSource {
 describe('useRateAnimeModal', () => {
   afterEach(() => {
     resetSeasonStore();
-    vi.clearAllMocks();
   });
 
   it('refreshes the shared rows after a grade is recorded', async () => {

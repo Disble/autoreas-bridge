@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { AnimeMetadataLookupModal } from '../AnimeMetadataLookupModal';
 import { METADATA_LOOKUP_TRIGGER_LABEL } from '../anime-metadata-lookup.constants';
@@ -26,10 +26,6 @@ function getTrigger(): HTMLElement {
 }
 
 describe('AnimeMetadataLookupModal trigger variants', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('keeps the visible text trigger when no variant is given', () => {
     render(<AnimeMetadataLookupModal name="Bleach" onConfirm={vi.fn()} source={createIdleSource()} />);
 

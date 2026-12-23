@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRouter, useNavigate } from 'react-router';
 import App from '../../App';
 import { APP_LAYOUT_NAV_GROUPS } from '../../shared/navigation/app-layout.constants';
@@ -24,10 +24,6 @@ describe('App routing', () => {
     // Preset the season store so /season resolves synchronously instead of
     // waiting on the real Wails binding timeout in this jsdom integration test.
     seasonStore.setState({ readOnly: false, viewSeasonId: null });
-  });
-
-  afterEach(() => {
-    cleanup();
   });
 
   it('redirects the root path to /today', async () => {
@@ -201,10 +197,6 @@ function CreateNavigationProbe() {
 }
 
 describe('App editor routes', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('resolves /editor/create to the Create workspace rather than an anime identifier', async () => {
     render(
       <MemoryRouter initialEntries={['/editor/create']}>

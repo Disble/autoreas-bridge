@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnimeEditorSource } from '../../../../../shared/contracts/anime-editor-source.types';
 import type { ModuleReadiness } from '../../../../../shared/contracts/readiness.types';
 import { ANIME_CHANGED_EVENT_NAME } from '../../../../../infrastructure/anime-runtime-source/anime-runtime-source.constants';
@@ -75,11 +75,6 @@ function renderWorkspace() {
 beforeEach(() => {
   mockSource.getAnimes.mockResolvedValue([]);
   mockSource.getAnimeEditorRecord.mockImplementation((id: string) => Promise.resolve({ record: makeRecord(id) }));
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('AnimeEditorListPanel empty states', () => {

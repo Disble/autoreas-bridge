@@ -41,7 +41,6 @@ function buildSharedChordEvent(): KeyboardDispatchEvent {
 
 afterEach(() => {
   resetKeyboardStore();
-  vi.clearAllMocks();
 });
 
 describe('a restored keymap reaches the running dispatcher without a restart', () => {

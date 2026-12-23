@@ -23,7 +23,6 @@ import { PairingPanel } from '../PairingPanel';
 
 describe('PairingPanel', () => {
   afterEach(() => {
-    cleanup();
     readings.failureMessage = '';
   });
 

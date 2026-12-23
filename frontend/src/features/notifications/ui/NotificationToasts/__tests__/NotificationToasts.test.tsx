@@ -40,7 +40,6 @@ describe('NotificationToasts', () => {
     await vi.advanceTimersByTimeAsync(1000);
     vi.useRealTimers();
     expect(appToastQueue.visibleToasts).toHaveLength(0);
-    vi.clearAllMocks();
   });
 
   it('mounts the HeroUI toast provider backed by the app-owned queue and wires both resolvers', () => {

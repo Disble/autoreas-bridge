@@ -1,13 +1,11 @@
-import { cleanup, fireEvent, render as renderWithoutClient, screen, within } from '@testing-library/react';
+import { fireEvent, render as renderWithoutClient, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getAnimeEstadoLabel } from '../../../../../shared/helpers/anime-estado.helpers';
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
 import { status } from '../../../../../shared/query/test-support/readiness-source.test-support';
 import { AnimeEditorFormPanel } from '../AnimeEditorFormPanel';
 import type { AnimeEditorFormPanelViewModel } from '../anime-editor-workspace.types';
-
-afterEach(cleanup);
 
 /**
  * Renders inside a query client whose `anime` module is ready, which the

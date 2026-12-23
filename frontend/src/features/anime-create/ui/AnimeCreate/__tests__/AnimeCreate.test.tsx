@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { createModulesTestWrapper } from '../../../../../shared/query/test-support/bridge-modules.test-support';
 import { status } from '../../../../../shared/query/test-support/readiness-source.test-support';
 import { AnimeCreate } from '../AnimeCreate';
@@ -44,11 +44,6 @@ const boardResult = {
 };
 
 describe('AnimeCreate', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('renders the compact form and keeps placement gated until a row has a name and page', async () => {
     vi.mocked(editorSource.getAnimeEditorScheduleBoard).mockResolvedValue(boardResult as never);
 
@@ -112,11 +107,6 @@ describe('AnimeCreate', () => {
 });
 
 describe('AnimeCreate duplicate name', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('shows the clash under the Name field instead of waiting for the schedule step', async () => {
     vi.mocked(editorSource.getAnimeEditorScheduleBoard).mockResolvedValue(boardResult as never);
     vi.mocked(editorSource.getAnimes).mockResolvedValue([{ id: 'existing', name: 'Comic Girls' }] as never);

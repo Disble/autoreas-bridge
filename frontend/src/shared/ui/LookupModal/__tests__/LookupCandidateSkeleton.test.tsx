@@ -1,13 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
 import { LookupCandidateSkeleton } from '../LookupCandidateSkeleton';
 
 describe('LookupCandidateSkeleton', () => {
-  afterEach(() => {
-    cleanup();
-  });
-
   it('renders exactly LOOKUP_SKELETON_ROW_COUNT placeholder rows', () => {
     render(<LookupCandidateSkeleton />);
 

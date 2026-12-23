@@ -68,7 +68,6 @@ function renderPanel(
 describe('useSchedulePanel', () => {
   afterEach(() => {
     resetDownloadRuntimeStore();
-    vi.clearAllMocks();
   });
 
   it('loads the schedule and saves the time draft only once editing finishes', async () => {

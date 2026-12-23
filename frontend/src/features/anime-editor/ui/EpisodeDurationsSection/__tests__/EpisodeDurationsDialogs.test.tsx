@@ -1,13 +1,11 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { EpisodeReanalysisRow } from '../../../../../shared/contracts/episode-durations.types';
 import { toEpisodeDurationRowViews } from '../episode-durations-section.helpers';
 import type { EpisodeDurationsSectionViewModel } from '../episode-durations-section.types';
 import { toEpisodeReviewView } from '../episode-reanalysis-review.helpers';
 import { EpisodeDurationsDialogs } from '../EpisodeDurationsDialogs';
 import { EpisodeDurationsSection } from '../EpisodeDurationsSection';
-
-afterEach(cleanup);
 
 /** A progressive window that shows every row. */
 const WINDOW = { scrollRef: { current: null }, onScroll: vi.fn(), visibleCount: 20 };

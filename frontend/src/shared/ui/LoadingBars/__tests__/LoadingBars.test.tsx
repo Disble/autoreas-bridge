@@ -1,11 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
 import { LoadingBars } from '../LoadingBars';
 
 describe('LoadingBars', () => {
-  afterEach(cleanup);
-
   it('renders exactly `count` placeholder bars inside a named status region', () => {
     render(<LoadingBars count={3} label="Loading hoster priority" />);
 

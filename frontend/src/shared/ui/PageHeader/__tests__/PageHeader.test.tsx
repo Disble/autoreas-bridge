@@ -1,8 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { PageHeader } from '../PageHeader';
-
-afterEach(cleanup);
 
 describe('PageHeader', () => {
   it('renders the title as the page h1 under the given id, with no subtitle', () => {

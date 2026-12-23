@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { EpisodeScheduleCard } from '../EpisodeScheduleCard';
 import type { EpisodeScheduleRow } from '../episode-schedule-panel.types';
 
@@ -45,8 +45,6 @@ function createCallbacks() {
     setAnimeState: vi.fn().mockResolvedValue(undefined),
   };
 }
-
-afterEach(() => cleanup());
 
 describe('EpisodeScheduleCard', () => {
   it('renders a plain row: placeholder cover, progress swap, button hierarchy, no optional actions', () => {

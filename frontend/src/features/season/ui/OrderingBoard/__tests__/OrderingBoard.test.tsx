@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ORDERING_NOT_RECORDED_TITLE, ORDERING_PAST_SEASON_NOTICE } from '../ordering-board.constants';
 import { ANIME_SCHEDULE_ORDERING_EMPTY_MESSAGE } from '../../../../../shared/ordering/ui/AnimeScheduleOrdering/anime-schedule-ordering.constants';
@@ -58,11 +58,6 @@ function mockHook(overrides: Partial<HookReturn> = {}): HookReturn {
 }
 
 describe('OrderingBoard', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
   it('shows the empty rail, the seven weekday columns and locked Reset and Apply without changes', () => {
     const hook = mockHook();
     render(<OrderingBoard onNavigate={vi.fn()} />);

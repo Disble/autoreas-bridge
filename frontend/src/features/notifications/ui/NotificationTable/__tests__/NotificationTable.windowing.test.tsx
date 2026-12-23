@@ -1,10 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { NotificationCenterSource, NotificationListRequest, NotificationPage, NotificationRow } from '../../../../../shared/contracts/notification-center.types';
 import { NotificationCenterPanel } from '../../NotificationCenterPanel/NotificationCenterPanel';
 import { notificationsQueryWrapper } from '../../NotificationCenterPanel/__tests__/notification-center.test-support';
-
-afterEach(cleanup);
 
 /** Rows returned per fetch, matching the sync hook's own page size. */
 const PAGE_SIZE = 25;

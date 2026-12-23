@@ -80,7 +80,6 @@ function renderRow(ui: ReactElement) {
 describe('AnimeCreateRow -- MyAnimeList metadata lookup (SDD-70 slice 6)', () => {
   afterEach(() => {
     cleanup();
-    vi.clearAllMocks();
     vi.useRealTimers();
   });
 
