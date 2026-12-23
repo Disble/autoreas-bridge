@@ -26,6 +26,10 @@ No wire changes: REST and WS contracts are unchanged from 2.12.1.
 - Notifications: a record archived or read while older ones load no longer comes back or turns unread.
 - MyAnimeList lookup: results of an earlier search no longer appear under a query that was shortened or searched before.
 
+### Security
+
+- Built with Go 1.27.5 and updated libraries, which close the known vulnerabilities in the Go standard library, the routing library and the packages they bring in.
+
 ## [2.12.1] — 2026-12-08
 
 No wire changes: REST and WS contracts are unchanged from 2.12.0.
